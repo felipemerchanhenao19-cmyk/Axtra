@@ -279,3 +279,9 @@ Las bocas se mueven con el volumen real de cada voz. Las voces son de Microsoft 
 - **TikTok:** subir la versión sin música, con un audio cómico en tendencia a volumen bajo. «La misma pregunta 87 veces… y la 88 era mi mamá 😂 #restaurantes #whatsapp #emprendedores #humor»
 - **Portada:** el Personaje 01 con las cejas arriba: «¿Y quién les respondió?».
 - **Comentario fijado:** «Dejen la pregunta que más les repiten. La más votada sale en el próximo video 👀»
+
+### «Una estrella» (Apex Play, Personaje 01 solo en la oficina). Cierre con pregunta
+- **Instagram:** «Una estrella: "esperé 40 minutos para que me tomaran el pedido". ⭐ Así cambió todo. ¿Cuál es la reseña más injusta que le han dejado? 👇» · #ApexPlay #Restaurantes #Reseñas #Emprendedores #Humor
+- **TikTok:** subir la versión sin música, con un audio cómico en tendencia a volumen bajo. «La reseña de una estrella de ayer era de la competencia 😏 #restaurantes #reseñas #emprendedores #humor»
+- **Portada:** el Personaje 01 serio frente a la estrella sola en la pantalla: «Una estrella».
+- **Comentario fijado:** «Cuéntenos la reseña más injusta que les han dejado. Aquí no juzgamos 😅»

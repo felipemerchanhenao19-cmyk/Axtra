@@ -111,7 +111,7 @@ function despacho(escena) {
     gx.fillStyle = "#f5a636"; rr(30, 18, 34, 34, 17); gx.fill(); txt("Apex Play", 78, 46, "800 28px Figtree", "#eef4fa"); txt("Salón en vivo", 994, 46, "600 20px Figtree", "#7d8b99", "right");
     txt("MESAS ATENDIDAS", 40, 112, "700 16px Figtree", "#7d8b99"); txt("12 / 12", 40, 160, "800 46px Figtree", "#f5a636");
     txt("ESPERA PROMEDIO", 300, 112, "700 16px Figtree", "#7d8b99"); txt("0 min", 300, 160, "800 46px Figtree", "#eef4fa");
-    const foco = [0, 7, 12, 3, 7][Math.min(4, panel)];
+    const foco = [0, 7, 12, 3, 7, 0, 0][Math.min(6, panel)];
     for (let i = 0; i < 12; i++) { const n = i + 1, X = 40 + (i % 4) * 142, Y = 196 + Math.floor(i / 4) * 128, f = n === foco;
       rr(X, Y, 128, 112, 16); gx.fillStyle = f ? "rgba(245,166,54,.22)" : "#121b2b"; gx.fill(); if (f) { gx.strokeStyle = "#f5a636"; gx.lineWidth = 3; gx.stroke(); }
       txt("Mesa " + n, X + 16, Y + 34, "700 20px Figtree", "#eef4fa");
@@ -121,11 +121,18 @@ function despacho(escena) {
     const b = (s, Y, ia, a) => { if (a <= 0) return; gx.globalAlpha = Math.min(1, a); rr(ia ? 690 : 652, Y, 280, 64, 16); gx.fillStyle = ia ? "rgba(245,166,54,.2)" : "#18233a"; gx.fill(); txt(s, ia ? 706 : 668, Y + 40, "600 19px Figtree", "#eef4fa"); gx.globalAlpha = 1; };
     const ok = (s, Y, a) => { if (a <= 0) return; gx.globalAlpha = Math.min(1, a); rr(652, Y, 316, 60, 30); gx.fillStyle = "#4ce08a"; gx.fill(); txt(s, 810, Y + 39, "800 21px Figtree", "#04140a", "center"); gx.globalAlpha = 1; };
     const A = (x) => (k - x) * 4;
-    if (panel === 0) { txt("ASISTENTE EN CADA MESA", 652, 136, "700 15px Figtree", "#7d8b99"); txt("Toma pedidos", 652, 200, "800 34px Figtree", "#eef4fa"); txt("Recomienda platos", 652, 248, "800 34px Figtree", "#eef4fa"); txt("Habla idiomas", 652, 296, "800 34px Figtree", "#eef4fa"); txt("Llama al mesero", 652, 344, "800 34px Figtree", "#eef4fa"); }
+    if (panel === 0) { txt("ASISTENTE EN CADA MESA", 652, 136, "700 15px Figtree", "#7d8b99"); txt("Toma pedidos", 652, 200, "800 30px Figtree", "#eef4fa"); txt("Recomienda platos", 652, 248, "800 30px Figtree", "#eef4fa"); txt("Habla idiomas", 652, 296, "800 30px Figtree", "#eef4fa"); txt("Llama al mesero", 652, 344, "800 30px Figtree", "#eef4fa"); }
     if (panel === 1) { txt("MESA 7", 652, 136, "700 15px Figtree", "#7d8b99"); b("Otra ronda de limonadas", 160, false, A(0.05)); b("¡Claro! 4 limonadas", 240, true, A(0.3)); ok("ENVIADO A COCINA ✓", 330, A(0.55)); }
     if (panel === 2) { txt("MESA 12 · ENGLISH", 652, 136, "700 15px Figtree", "#7d8b99"); b("What do you recommend?", 160, false, A(0.05)); b("Try our bandeja paisa!", 240, true, A(0.3)); ok("PEDIDO TOMADO ✓", 330, A(0.55)); }
     if (panel === 3) { txt("MESA 3", 652, 136, "700 15px Figtree", "#7d8b99"); b("La cuenta, por favor", 160, false, A(0.05)); ok("MESERO AVISADO ✓", 250, A(0.35)); }
-    if (panel >= 4) { txt("MESA 7 · CLIENTE FRECUENTE", 652, 136, "700 15px Figtree", "#7d8b99"); txt("Doña Marta", 652, 200, "800 40px Figtree", "#f5a636"); txt("Viene cada domingo", 652, 244, "500 20px Figtree", "#9fb0c2"); txt("Pide: limonada de coco", 652, 278, "500 20px Figtree", "#9fb0c2"); }
+    if (panel === 4) { txt("MESA 7 · CLIENTE FRECUENTE", 652, 136, "700 15px Figtree", "#7d8b99"); txt("Doña Marta", 652, 200, "800 40px Figtree", "#f5a636"); txt("Viene cada domingo", 652, 244, "500 20px Figtree", "#9fb0c2"); txt("Pide: limonada de coco", 652, 278, "500 20px Figtree", "#9fb0c2"); }
+    const est = (n, X, Y, t2) => { for (let j = 0; j < 5; j++) txt("★", X + j * t2 * 1.05, Y, `900 ${t2}px Figtree`, j < n ? "#ffc35a" : "#3a4558"); };
+    if (panel === 5) { txt("RESEÑA NUEVA", 652, 136, "700 15px Figtree", "#7d8b99"); est(1, 652, 196, 40);
+      txt("«Esperé 40 minutos", 652, 262, "700 24px Figtree", "#eef4fa"); txt("para que me tomaran", 652, 296, "700 24px Figtree", "#eef4fa"); txt("el pedido.»", 652, 330, "700 24px Figtree", "#eef4fa");
+      txt("Hace 3 meses", 652, 376, "600 17px Figtree", "#ff8a8a"); }
+    if (panel === 6) { txt("RESEÑAS · ESTE MES", 652, 136, "700 15px Figtree", "#7d8b99"); txt("4,9", 652, 206, "900 62px Figtree", "#ffc35a"); est(5, 760, 196, 30);
+      [["Pedí desde la mesa en un minuto", 0.05], ["Nos atendieron en inglés 👏", 0.3], ["La cuenta llegó al instante", 0.55]].forEach(([r, x], i) => { const a = Math.min(1, Math.max(0, (k - x) * 4)); if (a <= 0) return;
+        gx.globalAlpha = a; rr(652, 236 + i * 96, 316, 82, 14); gx.fillStyle = "#18233a"; gx.fill(); est(5, 668, 264 + i * 96, 16); txt(r, 668, 298 + i * 96, "600 17px Figtree", "#eef4fa"); gx.globalAlpha = 1; }); }
     tex.needsUpdate = true;
   }
   D.userData = U;
