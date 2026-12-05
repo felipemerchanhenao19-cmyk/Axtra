@@ -700,3 +700,15 @@ def test_la_alergia_llega_al_cerebro_con_los_datos_pero_no_cuenta_como_pedir_pla
     pensado = [j["mensajes"] for x, j in axtra.llamadas if x == "/pensar"][0]
     assert "LO LLEVAN" in pensado[-1]["content"] and pensado[-1]["content"].startswith("soy alérgico al huevo")
     assert not r["pedido"]["platos"]          # nombrar platos en los datos no cuenta como que el cliente los pidió
+
+
+def test_calificacion_en_la_mesa_despues_de_pedir(c, axtra):
+    s = sesion(c, "3").json()
+    c.post("/v1/sesion/fin", json={"sesion": s["sesion"], "secreto": s["secreto"], "motivo": "pedido enviado"}, headers=ORIGEN)
+    r = c.post("/v1/resena", json={"sesion": s["sesion"], "secreto": s["secreto"], "estrellas": 5}, headers=ORIGEN)
+    assert r.status_code == 200 and "google" in r.json()                    # se puede calificar aunque la conversación terminó
+    panel = c.get("/v1/panel/demo", headers=PIN).json()["resenas"]
+    assert panel["ultimas"][0]["mesa"] == "3" and panel["ultimas"][0]["estrellas"] == 5
+    assert c.post("/v1/resena", json={"sesion": s["sesion"], "secreto": "mal", "estrellas": 5}, headers=ORIGEN).status_code == 401
+    assert apex_app.enlace_google({"google_resenas": "https://evil.com/x"}) == ""
+    assert apex_app.enlace_google({"google_resenas": "https://g.page/r/CabC123/review"}) == "https://g.page/r/CabC123/review"

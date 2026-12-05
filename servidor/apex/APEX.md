@@ -105,6 +105,10 @@ Es el mismo orbe y la misma carta, pero para pedidos **a domicilio** desde un li
   - `nequi`: el número o la llave Bre-B;
   - `zonas`: cada una con nombre y costo;
   - `pagos`: `contra_entrega`, `nequi` y, cuando se conecte Wompi, `pse`.
+- `google_resenas` (o `google_place_id`): el enlace para escribir una reseña del restaurante en Google. Sale de su perfil de
+  empresa en Google → «Pedir reseñas» → copiar el enlace (empieza por `https://g.page/r/…`). Al calificar con estrellas,
+  a todos los clientes se les ofrece ese enlace (Google no permite pedir reseñas solo a los clientes contentos).
+- El cliente puede cambiar o cancelar su domicilio mientras esté «Nuevo»; en el panel sale marcado «CAMBIADO» y vuelve a sonar.
 
 En el ejemplo (`"ejemplo": true`) la página avisa que los pedidos no se entregan. Los datos de la gente se borran solos a las 6 horas.
 

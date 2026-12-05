@@ -52,6 +52,16 @@ def conn() -> sqlite3.Connection:
             _conn.execute("ALTER TABLE sesiones ADD COLUMN alerta TEXT DEFAULT ''")     # alergias que mencionó el cliente
             _conn.execute("ALTER TABLE pedidos ADD COLUMN alerta TEXT DEFAULT ''")
             _conn.commit()
+        if "cambios" not in {f["name"] for f in _conn.execute("PRAGMA table_info(pedidos)")}:
+            _conn.execute("ALTER TABLE pedidos ADD COLUMN cambios INTEGER DEFAULT 0")   # el cliente cambió su domicilio
+            _conn.execute("ALTER TABLE pedidos ADD COLUMN editado REAL")
+            _conn.commit()
+        _conn.executescript("""
+            CREATE TABLE IF NOT EXISTS resenas (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurante TEXT, clave TEXT UNIQUE,
+                                                mesa TEXT, pedido INTEGER, estrellas INTEGER, comentario TEXT DEFAULT '',
+                                                creada REAL);
+            CREATE INDEX IF NOT EXISTS resenas_rest ON resenas (restaurante, creada);
+        """)
     return _conn
 
 
@@ -237,6 +247,37 @@ def pedido(rid: str, pid: int):
 def borrar_pedidos_viejos(rid: str, segundos: float):
     """Los ejemplos no guardan datos de la gente: nombres, teléfonos y direcciones se borran solos."""
     _ejecutar("DELETE FROM pedidos WHERE restaurante=? AND creado<?", (rid, time.time() - segundos))
+
+
+def editar_pedido(rid: str, pid: int, items: list, total: float, entrega: dict | None) -> bool:
+    """El cliente cambió su domicilio. Solo se puede mientras el restaurante no lo ha empezado («nuevo»)."""
+    c = _ejecutar("UPDATE pedidos SET items=?, total=?, entrega=?, cambios=COALESCE(cambios, 0)+1, editado=? "
+                  "WHERE restaurante=? AND id=? AND estado='nuevo'",
+                  (json.dumps(items, ensure_ascii=False), total, json.dumps(entrega, ensure_ascii=False) if entrega else "",
+                   time.time(), rid, pid))
+    return c.rowcount == 1
+
+
+def cancelar_por_cliente(rid: str, pid: int) -> bool:
+    c = _ejecutar("UPDATE pedidos SET estado='cancelado', cambios=COALESCE(cambios, 0)+1, editado=? "
+                  "WHERE restaurante=? AND id=? AND estado='nuevo'", (time.time(), rid, pid))
+    return c.rowcount == 1
+
+
+# ---------------- Calificaciones (de 1 a 5 estrellas) ----------------
+def guardar_resena(rid: str, clave: str, estrellas: int, comentario: str = "", mesa: str = "", pedido: int | None = None):
+    """Una calificación por pedido o por persona en la mesa: si vuelve a calificar, se actualiza."""
+    _ejecutar("INSERT INTO resenas (restaurante, clave, mesa, pedido, estrellas, comentario, creada) VALUES (?,?,?,?,?,?,?) "
+              "ON CONFLICT(clave) DO UPDATE SET estrellas=excluded.estrellas, comentario=excluded.comentario, creada=excluded.creada",
+              (rid, clave, mesa, pedido, estrellas, comentario[:500], time.time()))
+
+
+def resenas(rid: str, limite: int = 15) -> dict:
+    filas = [dict(f) for f in conn().execute("SELECT mesa, pedido, estrellas, comentario, creada FROM resenas "
+                                             "WHERE restaurante=? ORDER BY creada DESC LIMIT ?", (rid, limite))]
+    mes = conn().execute("SELECT count(*) AS n, avg(estrellas) AS prom FROM resenas WHERE restaurante=? AND creada>=?",
+                         (rid, inicio_mes())).fetchone()
+    return {"ultimas": filas, "n_mes": mes["n"], "promedio_mes": round(mes["prom"], 1) if mes["prom"] else None}
 
 
 def cambiar_pedido(rid: str, pid: int, estado: str):

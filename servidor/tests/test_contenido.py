@@ -142,7 +142,7 @@ def test_el_vigilante_arma_antes_y_publica_a_su_hora(limpio, monkeypatch):
 
 
 def test_proponer_ideas_nuevas(limpio):
-    c.sembrar(dt.date(2026, 11, 19))
+    c.sembrar(dt.date(2030, 1, 1))                                    # en el futuro: la prueba no depende de hoy
 
     class Cerebro:
         def _cadena(self, nombres, sistema, mensajes, max_tokens=0):
@@ -154,7 +154,7 @@ def test_proponer_ideas_nuevas(limpio):
     ids = c.proponer(7, Cerebro())
     nuevas = [c.pieza(i) for i in ids]
     assert len(nuevas) == 14 and all(p["estado"] == "propuesta" and p["origen"] == "agente" for p in nuevas)
-    assert nuevas[0]["hora_colombia"] == "2026-12-03 12:30" and nuevas[-1]["hora_colombia"] == "2026-12-09 19:00"
+    assert nuevas[0]["hora_colombia"] == "2030-01-15 12:30" and nuevas[-1]["hora_colombia"] == "2030-01-21 19:00"
     assert nuevas[0]["hashtags"] == ["#restaurantes"]
 
 

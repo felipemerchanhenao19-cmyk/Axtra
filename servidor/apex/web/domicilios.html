@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600;700;800&display=swap">
 <script src="/web/apex-voz.js?v=13"></script>
 <script src="/web/orbe-saturno.js?v=2"></script>
+<script src="/web/resena.js?v=1"></script>
 <script src="/web/qrcode.js?v=2"></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js"></script>
 <style>
@@ -121,6 +122,11 @@ canvas { display: block; width: 100%; height: 100%; }
 .recibo .r-linea { display: flex; justify-content: space-between; gap: 10px; }
 .recibo .r-total { border-top: 1px dashed #b9b0a0; margin-top: 8px; padding-top: 8px; display: flex; justify-content: space-between; font-weight: 700; }
 .botones-fin { display: grid; gap: 10px; }
+.cambiar-dom { display: grid; gap: 6px; } .cambiar-dom p { font-size: 13px; color: var(--suave, #9aa6ba); }
+[hidden] { display: none !important; }
+.agregar-dom { display: flex; gap: 8px; }
+.agregar-dom select { flex: 1; min-width: 0; background: var(--tarjeta); color: inherit; border: 1px solid var(--linea); border-radius: 12px; padding: 12px; font: inherit; }
+.cancelar-dom { color: var(--rojo); border: 1px solid rgba(255,138,128,.35); padding: 12px; font-weight: 700; }
 .principal { background: var(--hielo); color: #04121c; font-weight: 800; padding: 15px; }
 .secundario { border: 1px solid var(--linea); padding: 13px; font-weight: 600; }
 
@@ -264,6 +270,11 @@ a.chip { text-decoration: none; display: inline-flex; align-items: center; }
     <p class="estado-dom" id="estado-dom" aria-live="polite"></p>
     <div class="recibo" id="recibo"></div>
     <div class="pago-nota" id="pago-nota" hidden></div>
+    <div class="cambiar-dom" id="cambiar-dom" hidden>
+      <button class="secundario" id="b-cambiar">✏️ Cambiar o cancelar mi pedido</button>
+      <p>Puede cambiarlo mientras el restaurante no haya empezado a prepararlo.</p>
+    </div>
+    <div id="calificar" hidden></div>
     <div class="botones-fin">
       <span id="wa-fin"></span>
       <button class="secundario" id="otra-vez">Hacer otro pedido</button>
@@ -503,16 +514,21 @@ async function hacerPedido() {
   } catch (e) { aviso(e.message); boton.disabled = false; boton.textContent = "Hacer pedido"; }
 }
 
-/* ---------- Pedido recibido: recibo y en qué va ---------- */
+/* ---------- Pedido recibido: recibo, en qué va, cambios y calificación ---------- */
 const NOMBRE_PAGO = { contra_entrega: "Contra entrega", nequi: "Nequi", pse: "PSE" };
+const SEGUIR = "apex-seguimiento:" + R;          // el último domicilio de este celular, para volver a verlo si recarga la página
+function pintarRecibo(p, hora) {
+  $("#recibo").innerHTML = `<h3><span>Domicilio #${p.pedido_numero}</span><span>${hora || ""}</span></h3>` +
+    p.platos.map((l) => `<div class="r-linea"><span>${l.cantidad} × ${esc(l.plato)}${l.nota ? ` <small>(${esc(l.nota)})</small>` : ""}</span><span>${plata(l.cantidad * PRECIO(l.id))}</span></div>`).join("") +
+    `<div class="r-linea" style="margin-top:6px"><span>Domicilio</span><span>${plata(p.envio)}</span></div>` +
+    `<div class="r-total"><span>Total · ${NOMBRE_PAGO[p.pago] || ""}</span><span>${plata(p.total_numero)}</span></div>`;
+}
 function recibido(p, datos) {
   cerrarHoja();
   const hora = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
   $("#llega").textContent = `Llega en ${p.tiempo || dom.tiempo} a ${datos.direccion}.`;
-  $("#recibo").innerHTML = `<h3><span>Domicilio #${p.pedido_numero}</span><span>${hora}</span></h3>` +
-    p.platos.map((l) => `<div class="r-linea"><span>${l.cantidad} × ${esc(l.plato)}</span><span>${plata(l.cantidad * PRECIO(l.id))}</span></div>`).join("") +
-    `<div class="r-linea" style="margin-top:6px"><span>Domicilio</span><span>${plata(p.envio)}</span></div>` +
-    `<div class="r-total"><span>Total · ${NOMBRE_PAGO[p.pago] || ""}</span><span>${plata(p.total_numero)}</span></div>`;
+  pintarRecibo(p, hora);
+  try { localStorage.setItem(SEGUIR, JSON.stringify({ id: p.pedido_numero, t: p.seguimiento, hora, ts: Date.now() })); } catch {}
   const nota = $("#pago-nota");
   nota.hidden = p.pago !== "nequi";
   if (p.pago === "nequi") nota.innerHTML = dom.nequi
@@ -521,7 +537,8 @@ function recibido(p, datos) {
   const wa = waRest(`Hola, hice el domicilio #${p.pedido_numero}.`);
   $("#wa-fin").innerHTML = wa ? `<a class="wa-boton" href="${wa}" target="_blank" rel="noopener">💬 Escribir al restaurante</a>` : "";
   pedido = {}; pintar(); mostrar("p-enviado");
-  seguimiento = { id: p.pedido_numero, t: p.seguimiento }; pintarPasos("nuevo"); revisar();
+  seguimiento = { id: p.pedido_numero, t: p.seguimiento, hora, datos: { ...p, direccion: datos.direccion, notas: datos.notas || "" } };
+  $("#calificar").hidden = true; $("#cambiar-dom").hidden = false; pintarPasos("nuevo"); revisar();
 }
 function pintarPasos(e) {
   const i = PASOS.findIndex(([id]) => id === e);
@@ -533,8 +550,67 @@ let reloj = null;
 async function revisar() {
   clearTimeout(reloj); if (!seguimiento) return;
   try { const r = await (await fetch(`${API}/v1/seguimiento/${encodeURIComponent(R)}/${seguimiento.id}?t=${encodeURIComponent(seguimiento.t)}`)).json();
-    if (r.estado) { pintarPasos(r.estado); if (["entregado", "cancelado"].includes(r.estado)) return; } } catch {}
+    if (r.estado) { actualizar(r); if (["entregado", "cancelado"].includes(r.estado)) return; } } catch {}
   reloj = setTimeout(revisar, 10000);
+}
+function actualizar(r) {
+  seguimiento.datos = r; pintarPasos(r.estado);
+  $("#cambiar-dom").hidden = !r.editable;
+  if (r.estado === "entregado" && $("#calificar").hidden && !$("#calificar").dataset.hecho) {
+    $("#calificar").dataset.hecho = "1";
+    ApexResena.montar($("#calificar"), { idioma: "es", ejemplo: !!menu.ejemplo, enviar: async (estrellas, comentario) => {
+      const x = await fetch(`${API}/v1/resena`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restaurante: R, pedido: seguimiento.id, t: seguimiento.t, estrellas, comentario }) });
+      if (!x.ok) throw new Error(); return x.json(); } });
+  }
+}
+
+/* Cambiar el domicilio: mientras el restaurante no lo empiece a preparar */
+$("#b-cambiar").onclick = () => abrirCambio();
+function abrirCambio() {
+  const d = seguimiento.datos, lineas = Object.fromEntries(d.platos.map((l) => [l.id, { cantidad: l.cantidad, nota: l.nota || "" }]));
+  const hoja = nuevaHoja("pedido", "Cambiar mi pedido");
+  let confirmarCancelar = false;
+  const dibujar = () => {
+    const ids = Object.keys(lineas).filter((id) => lineas[id].cantidad > 0);
+    const sub = ids.reduce((a, id) => a + lineas[id].cantidad * PRECIO(id), 0);
+    hoja.innerHTML = `<div class="agarre"></div><h2>Cambiar mi pedido</h2><p class="sub">Domicilio #${seguimiento.id}. Al guardar, el restaurante ve el pedido nuevo.</p>
+      <div class="lineas">${ids.map((id) => { const p = menu.menu.find((x) => x.id === id);
+        return `<div class="linea"><b>${esc(p?.nombre || id)}</b><div class="ctrl"><div class="contador"><button data-menos="${id}" aria-label="−1">−</button><b>${lineas[id].cantidad}</b><button class="mas" data-mas="${id}" aria-label="+1">+</button></div>
+          <button class="quitar" data-quitar="${id}">Quitar</button></div><span class="sub-l">${plata(lineas[id].cantidad * PRECIO(id))}</span></div>`; }).join("") || `<p class="vacio">Su pedido quedaría vacío.</p>`}</div>
+      <div class="agregar-dom"><select id="c-plato" aria-label="Agregar un plato">${menu.menu.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)} · ${plata(p.precio)}</option>`).join("")}</select>
+        <button class="secundario" id="c-agregar">Agregar</button></div>
+      <div class="formulario">
+        <div class="campo"><label for="c-dir">Dirección</label><input id="c-dir" maxlength="120" value="${esc(d.direccion)}"></div>
+        <div class="campo"><label for="c-notas">Notas para el domiciliario</label><textarea id="c-notas" maxlength="200">${esc(d.notas)}</textarea></div>
+      </div>
+      <div class="total"><span>Subtotal</span><span>${plata(sub)}</span></div>
+      <button class="confirmar" id="c-guardar" ${ids.length ? "" : "disabled"}>Guardar cambios</button>
+      <button class="cancelar-dom" id="c-cancelar">${confirmarCancelar ? "¿Seguro? Toque otra vez para cancelar el pedido" : "Cancelar el pedido"}</button>
+      <button class="seguir" id="c-volver">Volver</button>`;
+    $("#c-agregar").onclick = () => { const id = $("#c-plato").value; lineas[id] = { cantidad: (lineas[id]?.cantidad || 0) + 1, nota: lineas[id]?.nota || "" }; dibujar(); };
+    $("#c-volver").onclick = cerrarHoja;
+    $("#c-guardar").onclick = () => enviarCambio({ platos: Object.entries(lineas).map(([id, l]) => ({ id, cantidad: l.cantidad, nota: l.nota })),
+                                                   direccion: $("#c-dir").value.trim(), notas: $("#c-notas").value.trim() });
+    $("#c-cancelar").onclick = () => { if (!confirmarCancelar) { confirmarCancelar = true; return dibujar(); } enviarCambio({ cancelar: true }); };
+  };
+  hoja.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.mas) { lineas[b.dataset.mas].cantidad = Math.min(20, lineas[b.dataset.mas].cantidad + 1); dibujar(); }
+    else if (b.dataset.menos) { lineas[b.dataset.menos].cantidad = Math.max(0, lineas[b.dataset.menos].cantidad - 1); dibujar(); }
+    else if (b.dataset.quitar) { lineas[b.dataset.quitar].cantidad = 0; dibujar(); } });
+  dibujar();
+}
+async function enviarCambio(cuerpo) {
+  document.querySelectorAll(".hoja button").forEach((b) => b.disabled = true);
+  try {
+    const x = await fetch(`${API}/v1/domicilio/${encodeURIComponent(R)}/${seguimiento.id}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t: seguimiento.t, ...cuerpo }) });
+    const r = await x.json().catch(() => ({}));
+    if (!x.ok) throw new Error(r.error || "No se pudo guardar el cambio.");
+    cerrarHoja(); pintarRecibo(r, seguimiento.hora); actualizar(r);
+    if (r.direccion) $("#llega").textContent = `Llega en ${dom.tiempo} a ${r.direccion}.`;
+    aviso(cuerpo.cancelar ? "Su pedido quedó cancelado." : "Listo: el restaurante ya ve su pedido con los cambios.");
+  } catch (e) { aviso(e.message); document.querySelectorAll(".hoja button").forEach((b) => b.disabled = false); }
 }
 
 /* ---------- Pantallas ---------- */
@@ -543,7 +619,8 @@ $("#entrar").onclick = () => { mostrar("p-carta"); orbe.iniciar(); };
 $("#orbe-arriba").onclick = () => orbe.hablar();
 $("#sonido").onclick = () => { orbe.silencio = !orbe.silencio; const on = !orbe.silencio;
   $("#sonido").textContent = on ? "🔊" : "🔇"; $("#sonido").setAttribute("aria-pressed", on); $("#sonido").classList.toggle("on", on); };
-$("#otra-vez").onclick = () => { clearTimeout(reloj); seguimiento = null; mostrar("p-carta"); decir("¿Qué más se le antoja?"); };
+$("#otra-vez").onclick = () => { clearTimeout(reloj); seguimiento = null; try { localStorage.removeItem(SEGUIR); } catch {}
+  $("#calificar").hidden = true; delete $("#calificar").dataset.hecho; mostrar("p-carta"); decir("¿Qué más se le antoja?"); };
 addEventListener("pagehide", () => orbe.terminar("salió de la página"));
 
 async function cargar() {
@@ -559,6 +636,19 @@ async function cargar() {
     $("#wa-carta").innerHTML = `<a class="chip" href="${wa}" target="_blank" rel="noopener">💬</a>`; }
   $("#nota-ejemplo").hidden = !menu.ejemplo;
   pintar();
+  retomar();
+}
+async function retomar() {
+  let g = null; try { g = JSON.parse(localStorage.getItem(SEGUIR) || "null"); } catch {}
+  if (!g || Date.now() - g.ts > 6 * 3600 * 1000) return;             // un domicilio de hace más de 6 horas ya no se muestra
+  try {
+    const x = await fetch(`${API}/v1/seguimiento/${encodeURIComponent(R)}/${g.id}?t=${encodeURIComponent(g.t)}`);
+    if (!x.ok) return;
+    const r = await x.json();
+    if (["entregado", "cancelado"].includes(r.estado) && Date.now() - g.ts > 2 * 3600 * 1000) return;
+    seguimiento = { id: g.id, t: g.t, hora: g.hora, datos: r };
+    $("#llega").textContent = `Domicilio a ${r.direccion}.`; pintarRecibo(r, g.hora); mostrar("p-enviado"); actualizar(r); revisar();
+  } catch {}
 }
 cargar();
 </script>

@@ -30,6 +30,9 @@ button.prim { background:var(--c2); color:#04121c; border:0; font-weight:600; }
 .etq { font-size:12px; font-weight:700; letter-spacing:.06em; color:#04121c; background:var(--c2); border-radius:6px; padding:2px 7px; margin-right:6px; }
 #login { max-width:320px; margin:20vh auto; text-align:center; }
 #login input { width:100%; text-align:center; font-size:22px; letter-spacing:.3em; margin:14px 0; }
+.etq.cambio { background:var(--warn); }
+.estrellas { color:#f5b301; letter-spacing:2px; } .estrellas i { color:#3a4456; font-style:normal; }
+.resena.baja { border-color:var(--bad); }
 .alerta-alergia { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #5a1414; color: #ffd6d6; font-weight: 700; }
 </style>
 </head>
@@ -48,6 +51,7 @@ button.prim { background:var(--c2); color:#04121c; border:0; font-weight:600; }
     <h2>Llamadas al mesero</h2><div id="llamadas"></div>
   </div>
   <h2>Pedidos para la caja</h2><div id="pedidos"></div>
+  <h2>Calificaciones de los clientes</h2><div id="resenas"></div>
 </div>
 <script>
 const R = new URLSearchParams(location.search).get("r") || "demo";
@@ -86,8 +90,9 @@ async function cargar() {
   const d = await api(""); moneda = d.moneda;
   $("#login").hidden = true; $("#app").hidden = false; $("#titulo").textContent = d.restaurante + (d.domicilio ? " · Domicilios" : "");
   $("#zona-mesas").hidden = !d.mesas.length;
-  const nuevos = d.pedidos.filter((p) => p.estado === "nuevo").map((p) => p.id);
-  if (vistos && nuevos.some((id) => !vistos.has(id))) pitar();
+  // Suena cuando entra un pedido nuevo y cuando un cliente cambia o cancela el suyo
+  const nuevos = d.pedidos.filter((p) => p.estado === "nuevo" || p.cambios).map((p) => `${p.id}:${p.cambios || 0}`);
+  if (vistos && nuevos.some((k) => !vistos.has(k))) pitar();
   vistos = new Set([...(vistos || []), ...nuevos]);
   const u = d.uso_mes, t = d.topes;
   $("#uso").textContent = `Este mes: ${u.conversaciones} conversaciones · ${u.pedidos} pedidos (${plata(u.ventas)}) · orbe ${plata(u.gasto_cop)} de ${plata(t.tope_cop_mes)}`;
@@ -98,7 +103,7 @@ async function cargar() {
     <button data-l="${l.id}">Atendida</button></div>`).join("") : `<p class="muted">Ninguna.</p>`;
   document.querySelectorAll("[data-l]").forEach((b) => b.onclick = async () => { await api(`/llamada/${b.dataset.l}`, {}); cargar(); });
   $("#pedidos").innerHTML = d.pedidos.length ? d.pedidos.map((p) => `<div class="card ${p.estado === "nuevo" ? "nuevo" : ""}">
-    <div class="fila"><b>${p.entrega ? `<span class="etq">DOMICILIO</span>` : ""}#${p.id}${p.entrega ? "" : " · Mesa " + esc(p.mesa) + (p.persona ? " · Persona " + p.persona : "")} · ${hora(p.creado)}</b><b>${plata(p.total)}</b></div>
+    <div class="fila"><b>${p.entrega ? `<span class="etq">DOMICILIO</span>` : ""}${p.cambios ? `<span class="etq cambio">${p.estado === "cancelado" ? "CANCELADO POR EL CLIENTE" : "CAMBIADO " + hora(p.editado)}</span>` : ""}#${p.id}${p.entrega ? "" : " · Mesa " + esc(p.mesa) + (p.persona ? " · Persona " + p.persona : "")} · ${hora(p.creado)}</b><b>${plata(p.total)}</b></div>
     <div class="muted">${p.items.map((i) => `${i.cantidad} × ${esc(i.nombre)}${i.nota ? " (" + esc(i.nota) + ")" : ""}`).join(" · ")}</div>
     ${p.alerta ? `<div class="alerta-alergia">⚠ Alergia: ${esc(p.alerta)} — confirme con la cocina</div>` : ""}
     ${domicilio(p)}
@@ -107,6 +112,12 @@ async function cargar() {
       .map((e) => `<option value="${e}" ${e === p.estado ? "selected" : ""}>${ESTADOS[e]}</option>`).join("")}</select></div></div>`).join("") : `<p class="muted">Aún no hay pedidos.</p>`;
   document.querySelectorAll("[data-p]").forEach((s) => { s.onfocus = () => { editando = true; }; s.onblur = () => { editando = false; };
     s.onchange = async () => { editando = false; await api(`/pedido/${s.dataset.p}`, { estado: s.value }); cargar(); }; });
+  const rs = d.resenas || { ultimas: [] }, est = (n) => "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>`;
+  $("#resenas").innerHTML = (rs.n_mes ? `<p class="muted" style="margin-bottom:8px">Este mes: <b>${rs.promedio_mes} ★</b> promedio en ${rs.n_mes} ${rs.n_mes === 1 ? "calificación" : "calificaciones"}.
+      ${d.google_resenas ? "A cada cliente se le ofrece dejar su reseña en Google." : "Agregue el enlace de reseñas de su perfil de Google para que los clientes lo califiquen allá también."}</p>` : "") +
+    (rs.ultimas.length ? rs.ultimas.map((x) => `<div class="card resena ${x.estrellas <= 3 ? "baja" : ""}"><div class="fila"><span class="estrellas">${est(x.estrellas)}</span>
+      <span class="muted">${x.mesa === "domicilio" ? "Domicilio #" + x.pedido : "Mesa " + esc(x.mesa)} · ${hora(x.creada)}</span></div>
+      ${x.comentario ? `<div style="margin-top:4px">${esc(x.comentario)}</div>` : ""}</div>`).join("") : `<p class="muted">Aún no hay calificaciones.</p>`);
 }
 $("#entrar").onclick = async () => { PIN = $("#pin").value.trim();
   try { await cargar(); sessionStorage.setItem("apex-pin:" + R, PIN); setInterval(() => { if (!editando) cargar().catch(() => {}); }, 5000); }
