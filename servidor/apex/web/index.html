@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600;700;800&display=swap">
 <script src="/web/apex-voz.js?v=13"></script>
 <script src="/web/orbe-saturno.js?v=2"></script>
+<script src="/web/resena.js?v=1"></script>
 <script src="/web/qrcode.js?v=2"></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js"></script>
 <style>
@@ -224,6 +225,7 @@ canvas { display: block; width: 100%; height: 100%; }
     <div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <div><h2 data-t="enviado">¡Pedido enviado a la caja!</h2><p class="sub" data-t="enviado_sub">Su mesero se lo trae en unos minutos.</p></div>
     <div class="recibo" id="recibo"></div>
+    <div id="calificar" hidden></div>
     <div class="botones-fin">
       <button class="principal" id="otra-vez" data-t="mas">Pedir algo más</button>
       <button class="chip" id="la-mesa-fin" data-t="la_mesa" hidden>👥 La mesa</button>
@@ -505,6 +507,14 @@ function enviado(p) {
     p.platos.map((l) => `<div class="r-linea"><span>${l.cantidad} × ${esc(l.plato)}</span><span>${plata(l.cantidad * PRECIO(l.id))}</span></div>`).join("") +
     `<div class="r-total"><span>${T().total}</span><span>${plata(p.total_numero)}</span></div>`;
   pedido = {}; pintar(); mostrar("p-enviado");
+  // Calificación (una por persona): las estrellas van al panel del restaurante y se ofrece la reseña en Google
+  if (!$("#calificar").dataset.hecho && orbe.s) {
+    $("#calificar").dataset.hecho = "1";
+    ApexResena.montar($("#calificar"), { idioma: IDIOMA, ejemplo: !!(menu && menu.ejemplo), enviar: async (estrellas, comentario) => {
+      const x = await fetch(`${API}/v1/resena`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sesion: orbe.s.sesion, secreto: orbe.s.secreto, estrellas, comentario }) });
+      if (!x.ok) throw new Error(); return x.json(); } });
+  }
 }
 
 /* ---------- Pantallas ---------- */

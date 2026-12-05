@@ -11,6 +11,7 @@ import hashlib
 import logging
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -155,10 +156,22 @@ def menu(rid: str, request: Request, idioma: str = ""):
     limitar(f"menu:{ip(request)}", 60, 60)
     r = config.localizar(_restaurante(rid), idioma[:5])
     return {"id": r["id"], "nombre": r["nombre"], "moneda": r.get("moneda", "COP"), "idioma": r["idioma"], "idiomas": _idiomas(r),
-            "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r),
+            "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
             "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "modelo3d", "foto",
                                               "grupo", "antes", "oferta", "foto_completa")}
                      for p in r["menu"]]}
+
+
+GOOGLE_RESENAS = re.compile(r"^https://(g\.page|search\.google\.com|www\.google\.com|maps\.app\.goo\.gl)/[\w\-./?=&%]+$")
+
+
+def enlace_google(r: dict) -> str:
+    """El enlace para escribir una reseña del restaurante en Google (sale de su perfil de empresa: «Pedir reseñas»).
+    También sirve el place_id: se arma el enlace oficial."""
+    if r.get("google_place_id"):
+        return "https://search.google.com/local/writereview?placeid=" + re.sub(r"[^\w\-]", "", r["google_place_id"])
+    url = str(r.get("google_resenas") or "")
+    return url if GOOGLE_RESENAS.match(url) else ""
 
 
 def _domicilio_publico(r: dict):
@@ -460,7 +473,96 @@ def seguimiento(rid: str, pid: int, t: str, request: Request):
     p = db.pedido(rid, pid)
     if not p or not p["entrega"] or not hmac.compare_digest(t[:40].encode(), p["entrega"].get("seguimiento", "").encode()):
         raise HTTPException(404, "pedido no encontrado")
-    return {"pedido_numero": pid, "estado": p["estado"], "creado": p["creado"]}
+    return {"pedido_numero": pid, "estado": p["estado"], "creado": p["creado"], "editable": p["estado"] == "nuevo",
+            "platos": [{"id": i["id"], "plato": i["nombre"], "cantidad": i["cantidad"], **({"nota": i["nota"]} if i.get("nota") else {})}
+                       for i in p["items"]],
+            "subtotal": p["entrega"].get("subtotal"), "envio": p["entrega"].get("envio"), "total_numero": p["total"],
+            "direccion": p["entrega"].get("direccion"), "notas": p["entrega"].get("notas", ""), "pago": p["entrega"].get("pago")}
+
+
+def _domicilio_con_codigo(rid: str, pid: int, t: str):
+    p = db.pedido(rid, pid)
+    if not p or not p["entrega"] or not hmac.compare_digest(str(t)[:40].encode(), p["entrega"].get("seguimiento", "").encode()):
+        raise HTTPException(404, "pedido no encontrado")
+    return p
+
+
+class PlatoCambio(BaseModel):
+    id: str = Field(max_length=60)
+    cantidad: int = Field(ge=0, le=20)
+    nota: str = Field("", max_length=120)
+
+
+class CambioDomicilio(BaseModel):
+    t: str = Field(max_length=40)
+    platos: list[PlatoCambio] = Field(default_factory=list, max_length=40)
+    direccion: str | None = Field(None, min_length=5, max_length=120)
+    notas: str | None = Field(None, max_length=200)
+    cancelar: bool = False
+
+
+@app.post("/v1/domicilio/{rid}/{pid}")
+def cambiar_domicilio(rid: str, pid: int, c: CambioDomicilio, request: Request):
+    """El cliente cambia o cancela su domicilio. Solo mientras el restaurante no lo haya empezado a preparar."""
+    limitar(f"domicilio-cambio:{ip(request)}", 20, 600)
+    r = _restaurante(rid)
+    exigir_origen(request, r)
+    p = _domicilio_con_codigo(rid, pid, c.t)
+    if p["estado"] != "nuevo":
+        raise HTTPException(409, "El restaurante ya empezó a preparar su pedido: para cambiarlo, escríbale por WhatsApp.")
+    if c.cancelar:
+        if not db.cancelar_por_cliente(rid, pid):
+            raise HTTPException(409, "El restaurante ya empezó a preparar su pedido: para cancelarlo, escríbale por WhatsApp.")
+        return seguimiento(rid, pid, c.t, request)
+    carta = {x["id"]: x for x in r["menu"]}                  # la cocina recibe los nombres en el idioma del restaurante
+    items = []
+    for pl in c.platos:
+        if pl.cantidad == 0:
+            continue
+        if pl.id not in carta:
+            raise HTTPException(422, "Uno de los platos ya no está en la carta.")
+        x = carta[pl.id]
+        items.append({"id": x["id"], "nombre": x["nombre"], "precio": x["precio"], "cantidad": pl.cantidad, "nota": pl.nota.strip()})
+    if not items:
+        raise HTTPException(422, "Su pedido quedaría vacío. Si ya no lo quiere, cancélelo.")
+    d = r.get("domicilio") or {}
+    subtotal = sum(i["precio"] * i["cantidad"] for i in items)
+    if subtotal < d.get("minimo", 0):
+        raise HTTPException(409, f"El pedido mínimo para domicilio es {orbe.precio(r, d['minimo'])}.")
+    entrega = {**p["entrega"], "subtotal": subtotal}
+    if c.direccion is not None:
+        entrega["direccion"] = c.direccion.strip()
+    if c.notas is not None:
+        entrega["notas"] = c.notas.strip()
+    if not db.editar_pedido(rid, pid, items, subtotal + entrega.get("envio", 0), entrega):
+        raise HTTPException(409, "El restaurante ya empezó a preparar su pedido: para cambiarlo, escríbale por WhatsApp.")
+    return seguimiento(rid, pid, c.t, request)
+
+
+class Calificacion(BaseModel):
+    estrellas: int = Field(ge=1, le=5)
+    comentario: str = Field("", max_length=500)
+    sesion: str = Field("", max_length=64)       # Apex Play: la sesión de la persona en la mesa
+    secreto: str = Field("", max_length=64)
+    restaurante: str = Field("", max_length=60)  # Apex Domicilios: el pedido y su código de seguimiento
+    pedido: int = 0
+    t: str = Field("", max_length=40)
+
+
+@app.post("/v1/resena")
+def calificar(c: Calificacion, request: Request):
+    """Las estrellas quedan para el restaurante (en su panel) y al cliente se le ofrece dejar su reseña en Google,
+    sea cual sea la calificación: Google no permite pedir reseñas solo a los clientes contentos."""
+    limitar(f"resena:{ip(request)}", 10, 600)
+    if c.pedido and c.restaurante:
+        r = _restaurante(c.restaurante)
+        exigir_origen(request, r)
+        p = _domicilio_con_codigo(c.restaurante, c.pedido, c.t)
+        db.guardar_resena(r["id"], f"pedido:{r['id']}:{p['id']}", c.estrellas, c.comentario.strip(), mesa="domicilio", pedido=p["id"])
+    else:
+        s, r = _sesion(c.sesion, c.secreto, request, abierta=False)          # se puede calificar después de pedir
+        db.guardar_resena(r["id"], f"sesion:{s['id']}", c.estrellas, c.comentario.strip(), mesa=s["mesa"])
+    return {"ok": True, "google": enlace_google(r)}
 
 
 class CambioIdioma(Credencial):
@@ -536,7 +638,7 @@ def panel_estado(rid: str, request: Request):
             "mesas": [{"mesa": m, "abierta": abiertas.get(m, False), "hablando": activas[m] > 0, "personas": activas[m]}
                       for m in r["mesas"]],
             "pedidos": db.pedidos(rid), "llamadas": db.llamadas(rid),
-            "uso_mes": db.uso_mes(rid), "topes": r["topes"]}
+            "uso_mes": db.uso_mes(rid), "topes": r["topes"], "resenas": db.resenas(rid), "google_resenas": enlace_google(r)}
 
 
 class CambioMesa(BaseModel):

@@ -103,3 +103,58 @@ def test_la_caja_de_domicilios_tiene_su_propio_pin(c, axtra):
     c.get("/v1/panel/demo", headers=PIN)
     pines = [j["restaurante"] for ruta, j in axtra.llamadas if ruta == "/pin"]
     assert pines == ["domicilios", "demo"]          # cada restaurante pregunta por su PIN (APEX_PIN_<ID>)
+
+
+def _pedido_listo(c):
+    s = sesion_dom(c)
+    accion(c, s, "pedir", plato_id="bandeja")
+    accion(c, s, "confirmar"); accion(c, s, "confirmar")
+    return s, domicilio(c, s).json()["pedido"]
+
+
+def test_el_cliente_cambia_su_pedido_mientras_no_lo_preparan(c, axtra):
+    s, p = _pedido_listo(c)
+    url, t = f"/v1/domicilio/domicilios/{p['pedido_numero']}", p["seguimiento"]
+    r = c.post(url, json={"t": t, "platos": [{"id": "bandeja", "cantidad": 2}, {"id": "limonada", "cantidad": 1, "nota": "sin hielo"}],
+                          "direccion": "Carrera 5 # 1-2", "notas": "Portería"}, headers=ORIGEN)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["subtotal"] == 2 * 38000 + 12000 and d["total_numero"] == d["subtotal"] + 5000 and d["editable"] is True
+    assert {x["id"]: x["cantidad"] for x in d["platos"]} == {"bandeja": 2, "limonada": 1} and d["direccion"] == "Carrera 5 # 1-2"
+    caja = c.get("/v1/panel/domicilios", headers=PIN).json()["pedidos"][0]
+    assert caja["cambios"] == 1 and caja["entrega"]["notas"] == "Portería" and caja["items"][1]["nota"] == "sin hielo"
+    # Validaciones: otro código, plato inventado, vacío, bajo el mínimo
+    assert c.post(url, json={"t": "otro", "platos": [{"id": "bandeja", "cantidad": 1}]}, headers=ORIGEN).status_code == 404
+    assert c.post(url, json={"t": t, "platos": [{"id": "langosta", "cantidad": 1}]}, headers=ORIGEN).status_code == 422
+    assert c.post(url, json={"t": t, "platos": [{"id": "bandeja", "cantidad": 0}]}, headers=ORIGEN).status_code == 422
+    assert c.post(url, json={"t": t, "platos": [{"id": "limonada", "cantidad": 1}]}, headers=ORIGEN).status_code == 409
+    # Cuando la cocina empieza, ya no se puede cambiar ni cancelar desde el celular
+    c.post(f"/v1/panel/domicilios/pedido/{p['pedido_numero']}", json={"estado": "preparando"}, headers=PIN)
+    r = c.post(url, json={"t": t, "platos": [{"id": "bandeja", "cantidad": 1}]}, headers=ORIGEN)
+    assert r.status_code == 409 and "WhatsApp" in r.json()["error"]
+    assert c.post(url, json={"t": t, "cancelar": True}, headers=ORIGEN).status_code == 409
+    assert c.get(f"/v1/seguimiento/domicilios/{p['pedido_numero']}", params={"t": t}).json()["editable"] is False
+
+
+def test_el_cliente_cancela_su_pedido(c, axtra):
+    s, p = _pedido_listo(c)
+    r = c.post(f"/v1/domicilio/domicilios/{p['pedido_numero']}", json={"t": p["seguimiento"], "cancelar": True}, headers=ORIGEN)
+    assert r.status_code == 200 and r.json()["estado"] == "cancelado"
+
+
+def test_calificacion_del_domicilio_y_enlace_a_google(c, axtra, monkeypatch):
+    s, p = _pedido_listo(c)
+    cuerpo = {"restaurante": "domicilios", "pedido": p["pedido_numero"], "t": p["seguimiento"], "estrellas": 2, "comentario": "Llegó frío"}
+    r = c.post("/v1/resena", json=cuerpo, headers=ORIGEN)
+    assert r.status_code == 200 and r.json()["google"] == ""                  # el ejemplo no tiene perfil de Google
+    c.post("/v1/resena", json={**cuerpo, "estrellas": 4, "comentario": ""}, headers=ORIGEN)        # vuelve a calificar: se actualiza
+    caja = c.get("/v1/panel/domicilios", headers=PIN).json()["resenas"]
+    assert caja["n_mes"] == 1 and caja["promedio_mes"] == 4 and caja["ultimas"][0]["pedido"] == p["pedido_numero"]
+    assert c.post("/v1/resena", json={**cuerpo, "t": "otro"}, headers=ORIGEN).status_code == 404
+    assert c.post("/v1/resena", json={**cuerpo, "estrellas": 6}, headers=ORIGEN).status_code == 422
+    # Con perfil de Google, el enlace oficial se le ofrece a todos (sin importar las estrellas)
+    original = config.restaurante
+    monkeypatch.setattr(config, "restaurante", lambda rid: {**original(rid), "google_place_id": "ChIJ_abc-123"} if rid else None)
+    r = c.post("/v1/resena", json={**cuerpo, "estrellas": 1}, headers=ORIGEN).json()
+    assert r["google"] == "https://search.google.com/local/writereview?placeid=ChIJ_abc-123"
+    assert c.get("/v1/menu/domicilios").json()["google_resenas"] == r["google"]
