@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apex Play · Caja</title>
+<meta name="theme-color" content="#0b1626">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/* La caja de Apex Play: mesas, comandas, llamadas al mesero y la cuenta de cada mesa. Para el celular, la tablet o el PC de la caja. */
+:root {
+  --noche: #0b1626; --fondo: #060c16; --tarjeta: #121e30; --tarjeta-2: #18263b; --tinta: #eef3fa; --suave: #93a4bb;
+  --hielo: #3fd0ff; --hielo-claro: #8be9ff; --oro: #f5c26b; --verde: #43d39e; --rojo: #ff8a80;
+  --linea: rgba(139,233,255,.14);
+  --f-titulo: "Italiana", "Didot", Georgia, serif;
+  --f-cuerpo: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: radial-gradient(90% 30% at 50% 0%, #143a66 0%, var(--noche) 70%) no-repeat, var(--noche); min-height: 100vh;
+  color: var(--tinta); font: 15px/1.45 var(--f-cuerpo); }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; border-radius: 999px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--hielo-claro); outline-offset: 2px; }
+a { color: var(--hielo-claro); }
+.envoltura { width: min(1240px, 100%); margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
+
+/* cabecera */
+.cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cabeza small { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--hielo-claro); }
+.cabeza h1 { font: 400 34px/1.05 var(--f-titulo); }
+.controles { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.en-vivo { font-size: 12px; font-weight: 700; color: var(--verde); display: flex; align-items: center; gap: 6px; }
+.en-vivo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); animation: late 1.2s infinite; }
+.en-vivo.caido { color: var(--rojo); } .en-vivo.caido::before { background: var(--rojo); animation: none; }
+@keyframes late { 50% { opacity: .3; } }
+.vistas { display: flex; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 999px; padding: 3px; }
+.vistas button { padding: 8px 16px; font-weight: 700; font-size: 14px; color: var(--suave); }
+.vistas button[aria-pressed="true"] { background: var(--tinta); color: var(--noche); }
+.sonido { border: 1px solid var(--linea); padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.sonido.apagado { color: var(--oro); border-color: rgba(245,194,107,.5); }
+
+.demo { background: rgba(63,208,255,.08); border: 1px solid var(--linea); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: #cfe2f2; }
+.demo b { color: var(--tinta); }
+
+/* cifras del día */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 10px 14px; }
+.cifra b { display: block; font: 400 28px/1.1 var(--f-titulo); font-variant-numeric: tabular-nums; }
+.cifra span { font-size: 12px; color: var(--suave); }
+
+/* distribución: en tablet o PC, mesas a la izquierda y comandas a la derecha */
+/* En el celular: llamadas, comandas y luego las mesas. En tablet o PC: llamadas y mesas a la izquierda, comandas a la derecha. */
+.tablero { display: grid; gap: 16px; grid-template-areas: "llamadas" "comandas" "mesas"; }
+#b-llamadas { grid-area: llamadas; } #b-mesas { grid-area: mesas; } #b-comandas { grid-area: comandas; }
+@media (min-width: 900px) { .tablero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "llamadas comandas" "mesas comandas";
+  grid-template-rows: auto 1fr; align-items: start; } }
+.columna { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.titulo-seccion { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.titulo-seccion h2 { font: 400 26px/1 var(--f-titulo); }
+.titulo-seccion span { color: var(--suave); font-size: 13px; }
+.vacio { color: var(--suave); font-size: 14px; padding: 14px; border: 1px dashed var(--linea); border-radius: 16px; text-align: center; }
+
+/* llamadas al mesero */
+.llamada { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(245,194,107,.1); border: 1px solid var(--oro);
+  border-radius: 16px; padding: 12px 14px; animation: llama 1.6s ease-in-out infinite; }
+.llamada b { font-size: 17px; } .llamada small { display: block; color: #f4dcae; font-size: 13px; }
+.llamada.alergia { background: rgba(255,138,128,.12); border-color: var(--rojo); }
+@keyframes llama { 50% { box-shadow: 0 0 0 4px rgba(245,194,107,.18); } }
+.voy { background: var(--oro); color: #2a1a02; font-weight: 800; padding: 10px 16px; white-space: nowrap; }
+
+/* mesas */
+.mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.mesa { text-align: left; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 18px; padding: 12px; display: grid; gap: 4px; min-height: 112px; align-content: start; position: relative; }
+.mesa .num { font: 400 34px/1 var(--f-titulo); }
+.mesa .est { font-size: 12.5px; color: var(--suave); }
+.mesa .tot { font-weight: 800; color: var(--oro); font-variant-numeric: tabular-nums; }
+.mesa.ocupada { background: var(--tarjeta-2); border-color: rgba(63,208,255,.35); }
+.mesa.cerrada { opacity: .55; }
+.mesa.llamando { border-color: var(--oro); animation: llama 1.6s ease-in-out infinite; }
+.mesa .marcas { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; font-size: 16px; }
+
+/* comandas (mismo estilo de la caja del demo anterior) */
+.orden { background: var(--tarjeta); border: 1px solid var(--linea); border-left: 4px solid var(--hielo); border-radius: 16px; padding: 14px 16px; display: grid; gap: 8px; animation: sube .4s ease both; }
+@keyframes sube { from { transform: translateY(-10px); opacity: 0; } }
+.orden.nueva { border-left-color: var(--oro); }
+.orden.tarde .tiempo { color: var(--oro); } .orden.muy-tarde .tiempo { color: var(--rojo); }
+.orden-cabeza { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; flex-wrap: wrap; }
+.orden-cabeza .tiempo { color: var(--suave); font-weight: 600; font-size: 13.5px; }
+.orden ul { margin: 0; padding-left: 18px; color: #d4deea; font-size: 15px; }
+.orden li .nota { color: var(--oro); font-weight: 700; }
+.alerta { padding: 8px 10px; border-radius: 10px; background: rgba(255,138,128,.14); color: #ffd6d2; font-weight: 700; font-size: 13.5px; }
+.orden-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.orden-pie b { color: var(--oro); font-variant-numeric: tabular-nums; }
+.estado-btn { background: var(--oro); color: #2a1a02; font-weight: 800; font-size: 14px; padding: 9px 16px; }
+.estado-btn.listo { background: var(--verde); color: #04140d; }
+.cancelar { color: var(--suave); font-size: 13px; text-decoration: underline; padding: 6px; border-radius: 6px; }
+.etiqueta { font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; background: var(--oro); color: #2a1a02; }
+details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px; padding: 6px 2px; }
+.servido { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--suave); padding: 6px 2px; border-bottom: 1px solid var(--linea); }
+
+/* vista de cocina: solo lo que hay que preparar, en grande */
+.cocina { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.cocina .orden { padding: 16px 18px; } .cocina .orden ul { font-size: 20px; line-height: 1.5; padding-left: 22px; }
+.cocina .orden-cabeza { font-size: 20px; } .cocina .estado-btn { font-size: 17px; padding: 12px 22px; }
+
+/* hoja de la mesa */
+.velo { position: fixed; inset: 0; background: rgba(2,6,12,.7); z-index: 20; }
+.hoja { position: fixed; z-index: 21; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%); max-height: 88vh; overflow: auto;
+  background: var(--noche); border: 1px solid var(--linea); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px;
+  animation: subeh .25s ease both; }
+@keyframes subeh { from { transform: translate(-50%, 30px); opacity: 0; } }
+.hoja h2 { font: 400 34px/1 var(--f-titulo); }
+.hoja .sub { color: var(--suave); font-size: 14px; }
+.cuenta-linea { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px dashed var(--linea); }
+.cuenta-linea .fila { display: flex; justify-content: space-between; gap: 10px; }
+.cuenta-linea .fila span:first-child { font-weight: 700; } .cuenta-linea small { color: var(--suave); }
+.total-mesa { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; padding-top: 4px; }
+.total-mesa span:last-child { color: var(--oro); font-variant-numeric: tabular-nums; }
+.cobrar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cobrar button { background: var(--verde); color: #04140d; font-weight: 800; padding: 13px; }
+.secundario { border: 1px solid var(--linea); padding: 12px; font-weight: 700; }
+.aviso { position: fixed; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 30; background: var(--oro); color: #2a1a02;
+  font-weight: 800; padding: 12px 18px; border-radius: 16px; width: calc(100% - 32px); max-width: 460px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+
+/* PIN */
+.login { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 14px; text-align: center; padding: 0 16px; }
+.login h1 { font: 400 40px/1 var(--f-titulo); }
+.login input { text-align: center; font: 700 24px var(--f-cuerpo); letter-spacing: .3em; background: var(--tarjeta); border: 1px solid var(--linea); color: var(--tinta); border-radius: 16px; padding: 14px; }
+.login button { background: var(--hielo); color: #04121c; font-weight: 800; padding: 14px; }
+.login p { color: var(--suave); font-size: 14px; min-height: 1.4em; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1>Caja</h1>
+  <p>Escriba el PIN del restaurante.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+  <button id="entrar">Entrar</button>
+  <p id="msg-login"></p>
+</div>
+
+<main class="envoltura" id="app" hidden>
+  <header class="cabeza">
+    <div><small>Apex Play · Caja</small><h1 id="nombre">Su restaurante</h1></div>
+    <div class="controles">
+      <span class="en-vivo" id="en-vivo">En vivo</span>
+      <div class="vistas" role="group" aria-label="Vista">
+        <button aria-pressed="true" data-vista="caja">Caja</button><button aria-pressed="false" data-vista="cocina">Cocina</button>
+      </div>
+      <button class="sonido apagado" id="sonido">🔕 Activar avisos</button>
+    </div>
+  </header>
+
+  <p class="demo" id="demo" hidden>Así ve el restaurante lo que piden sus clientes. Abra el menú en otro celular
+    (<a id="enlace-menu" target="_blank" rel="noopener">menú de la mesa 4</a>), pida algo o toque «Mesero», y mírelo llegar aquí.</p>
+
+  <section class="cifras" id="cifras" aria-label="Hoy"></section>
+
+  <section class="tablero" id="vista-caja">
+    <div id="b-llamadas" class="columna">
+      <div id="zona-llamadas" class="columna" hidden>
+        <div class="titulo-seccion"><h2>Llamadas</h2><span>clientes que piden un mesero</span></div>
+        <div id="llamadas" class="columna"></div>
+      </div>
+    </div>
+    <div id="b-mesas" class="columna">
+      <div class="titulo-seccion"><h2>Mesas</h2><span>toque una mesa para ver su cuenta</span></div>
+      <div class="mesas" id="mesas"></div>
+    </div>
+    <div id="b-comandas" class="columna">
+      <div class="titulo-seccion"><h2>Comandas</h2><span id="n-comandas"></span></div>
+      <div id="comandas" class="columna"></div>
+      <details class="servidos" id="zona-servidos"><summary>Servidos hace poco</summary><div id="servidos"></div></details>
+    </div>
+  </section>
+
+  <section id="vista-cocina" hidden>
+    <div class="titulo-seccion" style="margin-bottom:12px"><h2>Cocina</h2><span>lo que hay que preparar, del más antiguo al más nuevo</span></div>
+    <div class="cocina" id="cocina"></div>
+  </section>
+</main>
+
+<script>
+const q = new URLSearchParams(location.search), R = q.get("r") || "demo";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let PIN = "", datos = null, moneda = "COP", vista = "caja", mesaAbierta = null, ocupado = false;
+try { PIN = sessionStorage.getItem("apex-pin:" + R) || ""; } catch {}
+const plata = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: moneda, maximumFractionDigits: 0 }).format(v || 0);
+const hace = (ts) => { const m = Math.floor((Date.now() / 1000 - ts) / 60); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h ${m % 60} min`; };
+const hora = (ts) => new Date(ts * 1000).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+const METODOS = [["efectivo", "💵 Efectivo"], ["datafono", "💳 Datáfono"], ["nequi", "📱 Nequi"], ["transferencia", "🏦 Transferencia"]];
+const NOMBRE_METODO = Object.fromEntries(METODOS.map(([k, v]) => [k, v.slice(3)]));
+
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, { method: cuerpo ? "POST" : "GET", headers: { "X-Apex-Pin": PIN, "Content-Type": "application/json" },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || d.detail || `error ${r.status}`), { status: r.status });
+  return d;
+}
+function aviso(t) { const a = document.createElement("div"); a.className = "aviso"; a.textContent = t; document.body.append(a); setTimeout(() => a.remove(), 3500); }
+
+/* ---------- Sonidos: pedido nuevo (dos notas que suben) y llamada al mesero (tres toques) ---------- */
+let audio = null, conSonido = false;
+function tono(notas) {
+  if (!conSonido) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    notas.forEach(([f, t]) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(.0001, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, audio.currentTime + t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + t + .28); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .3); }); } catch {}
+  try { navigator.vibrate && navigator.vibrate(200); } catch {}
+}
+const sonPedido = () => tono([[660, 0], [990, .18]]), sonLlamada = () => tono([[880, 0], [880, .22], [880, .44]]);
+$("#sonido").onclick = () => {
+  conSonido = !conSonido;
+  if (conSonido) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); sonPedido(); }
+  $("#sonido").textContent = conSonido ? "🔔 Avisos con sonido" : "🔕 Activar avisos"; $("#sonido").classList.toggle("apagado", !conSonido);
+};
+
+/* ---------- Cargar y pintar ---------- */
+let vistos = null, llamadasVistas = null;
+async function cargar() {
+  if (ocupado) return;
+  try { datos = await api(`/v1/caja/${encodeURIComponent(R)}`); }
+  catch (e) {
+    if (e.status === 401) return pedirPin(PIN ? "PIN incorrecto." : "");
+    $("#en-vivo").classList.add("caido"); $("#en-vivo").textContent = "Sin conexión"; return;
+  }
+  $("#en-vivo").classList.remove("caido"); $("#en-vivo").textContent = "En vivo";
+  $("#login").hidden = true; $("#app").hidden = false;
+  moneda = datos.moneda; $("#nombre").textContent = datos.restaurante; document.title = datos.restaurante + " · Caja";
+  if (datos.ejemplo) { $("#demo").hidden = false; $("#enlace-menu").href = `/demo?mesa=${encodeURIComponent((datos.mesas[3] || datos.mesas[0] || {}).mesa || "1")}`; }
+  // avisos: pedido nuevo o cambiado, llamada nueva
+  const claves = datos.comandas.map((p) => `${p.id}:${p.cambios || 0}`), llamadas = datos.llamadas.map((l) => l.id);
+  if (vistos && claves.some((k) => !vistos.has(k))) sonPedido();
+  if (llamadasVistas && llamadas.some((k) => !llamadasVistas.has(k))) sonLlamada();
+  vistos = new Set(claves); llamadasVistas = new Set(llamadas);
+  pintar();
+}
+function pintar() {
+  const d = datos, h = d.hoy, rs = d.resenas || {};
+  $("#cifras").innerHTML = [[h.pedidos, "pedidos hoy"], [plata(h.ventas), "vendido hoy"], [plata(h.cobrado), "cobrado hoy"],
+    [rs.promedio_mes ? `${rs.promedio_mes} ★` : "—", rs.n_mes ? `calificación del mes (${rs.n_mes})` : "sin calificaciones aún"]]
+    .map(([v, t]) => `<div class="cifra"><b>${v}</b><span>${t}</span></div>`).join("");
+
+  // llamadas (y alergias pendientes de confirmar)
+  $("#zona-llamadas").hidden = !d.llamadas.length;
+  $("#llamadas").innerHTML = d.llamadas.map((l) => { const alergia = /alergia/i.test(l.motivo || "");
+    return `<div class="llamada ${alergia ? "alergia" : ""}"><div><b>${alergia ? "⚠️" : "🔔"} Mesa ${esc(l.mesa)}</b>
+      <small>${esc(l.motivo || "Pide un mesero")} · ${hace(l.creada)}</small></div><button class="voy" data-llamada="${l.id}">Voy</button></div>`; }).join("");
+
+  // mesas
+  $("#mesas").innerHTML = d.mesas.map((m) => {
+    const ocupada = m.personas > 0 || m.pedidos > 0, llamando = m.llamadas.length > 0;
+    const est = !m.abierta ? "Cerrada" : m.activos ? `${m.activos} ${m.activos === 1 ? "comanda" : "comandas"} en curso` :
+      m.pedidos ? "Comiendo" : m.personas ? `${m.personas} ${m.personas === 1 ? "persona mirando" : "personas mirando"} la carta` : "Libre";
+    return `<button class="mesa ${ocupada ? "ocupada" : ""} ${m.abierta ? "" : "cerrada"} ${llamando ? "llamando" : ""}" data-mesa="${esc(m.mesa)}" aria-label="Mesa ${esc(m.mesa)}: ${est}">
+      <span class="marcas">${llamando ? "🔔" : ""}${m.alerta ? "⚠️" : ""}</span>
+      <span class="num">${esc(m.mesa)}</span><span class="est">${est}</span>${m.total ? `<span class="tot">${plata(m.total)}</span>` : ""}</button>`; }).join("");
+
+  // comandas
+  $("#n-comandas").textContent = d.comandas.length ? `${d.comandas.length} por servir` : "";
+  $("#comandas").innerHTML = d.comandas.length ? d.comandas.map((p) => comanda(p, false)).join("") : `<p class="vacio">No hay comandas pendientes.</p>`;
+  $("#cocina").innerHTML = d.comandas.length ? d.comandas.map((p) => comanda(p, true)).join("") : `<p class="vacio">Nada por preparar.</p>`;
+  $("#zona-servidos").hidden = !d.servidos.length;
+  $("#servidos").innerHTML = d.servidos.map((p) => `<div class="servido"><span>Mesa ${esc(p.mesa)} · ${p.items.map((i) => `${i.cantidad} × ${esc(i.nombre)}`).join(", ")}</span>
+    <span>${p.cobro ? "Cobrado · " + (NOMBRE_METODO[p.cobro] || p.cobro) : hora(p.creado)}</span></div>`).join("");
+  if (mesaAbierta) abrirMesa(mesaAbierta, true);
+}
+function comanda(p, cocina) {
+  const min = (Date.now() / 1000 - p.creado) / 60;
+  const items = p.items.map((i) => `<li>${i.cantidad} × ${esc(i.nombre)}${i.nota ? ` <span class="nota">· ${esc(i.nota)}</span>` : ""}</li>`).join("");
+  const boton = p.estado === "nuevo" ? `<button class="estado-btn" data-pedido="${p.id}" data-estado="preparando">Empezar</button>`
+    : `<button class="estado-btn listo" data-pedido="${p.id}" data-estado="entregado">Listo y servido</button>`;
+  return `<article class="orden ${p.estado === "nuevo" ? "nueva" : ""} ${min > 20 ? "muy-tarde" : min > 10 ? "tarde" : ""}">
+    <div class="orden-cabeza"><span>Mesa ${esc(p.mesa)}${p.persona > 1 || !cocina ? ` · Persona ${p.persona || 1}` : ""}
+      ${p.cambios ? `<span class="etiqueta">CAMBIADO</span>` : ""}</span><span class="tiempo">${p.estado === "nuevo" ? "Nueva · " : "Preparando · "}${hace(p.creado)}</span></div>
+    <ul>${items}</ul>
+    ${p.alerta ? `<div class="alerta">⚠️ Alergia: ${esc(p.alerta)} — confirmen con la cocina</div>` : ""}
+    <div class="orden-pie">${cocina ? "<span></span>" : `<b>${plata(p.total)}</b>`}<span>${!cocina && p.estado === "nuevo" ? `<button class="cancelar" data-pedido="${p.id}" data-estado="cancelado">Cancelar</button> ` : ""}${boton}</span></div>
+  </article>`;
+}
+
+/* ---------- La cuenta de una mesa ---------- */
+function cerrarHoja() { document.querySelectorAll(".velo, .hoja").forEach((e) => e.remove()); mesaAbierta = null; }
+function abrirMesa(id, refrescar = false) {
+  const m = datos.mesas.find((x) => x.mesa === id); if (!m) return cerrarHoja();
+  let hoja = $(".hoja");
+  if (!hoja || !refrescar) {
+    cerrarHoja();
+    const velo = document.createElement("div"); velo.className = "velo"; velo.onclick = cerrarHoja;
+    hoja = document.createElement("div"); hoja.className = "hoja"; hoja.setAttribute("role", "dialog"); hoja.setAttribute("aria-label", `Mesa ${id}`);
+    document.body.append(velo, hoja);
+  }
+  mesaAbierta = id;
+  const porPersona = m.cuenta.map((p) => `<div class="cuenta-linea"><div class="fila"><span>Persona ${p.persona || 1} · ${hora(p.creado)}</span><span>${plata(p.total)}</span></div>
+      <small>${p.items.map((i) => `${i.cantidad} × ${esc(i.nombre)}${i.nota ? " (" + esc(i.nota) + ")" : ""}`).join(" · ")} · ${{ nuevo: "nueva", preparando: "preparando", entregado: "servida" }[p.estado] || p.estado}</small></div>`).join("");
+  hoja.innerHTML = `<h2>Mesa ${esc(id)}</h2>
+    <p class="sub">${m.personas ? `${m.personas} ${m.personas === 1 ? "persona conectada" : "personas conectadas"}` : "Nadie conectado ahora"}${m.alerta ? ` · ⚠️ Alergia: ${esc(m.alerta)}` : ""}</p>
+    ${m.llamadas.length ? `<div class="llamada"><div><b>🔔 Pidió un mesero</b><small>${esc(m.llamadas[0].motivo || "")} · ${hace(m.llamadas[0].creada)}</small></div><button class="voy" data-llamada="${m.llamadas[0].id}">Voy</button></div>` : ""}
+    ${porPersona || `<p class="vacio">La mesa no ha pedido nada todavía.</p>`}
+    ${m.total ? `<div class="total-mesa"><span>Total de la mesa</span><span>${plata(m.total)}</span></div>
+      <p class="sub">Cobrar la cuenta y dejar la mesa libre:</p>
+      <div class="cobrar">${METODOS.map(([k, v]) => `<button data-cobrar="${k}">${v}</button>`).join("")}</div>` : ""}
+    ${datos.siempre_abiertas ? "" : `<button class="secundario" data-abrir="${m.abierta ? 0 : 1}">${m.abierta ? "Cerrar la mesa sin cobrar" : "Abrir la mesa"}</button>`}
+    <button class="secundario" id="cerrar-hoja">Volver</button>`;
+}
+
+/* ---------- Acciones ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.vista) { vista = b.dataset.vista; document.querySelectorAll("[data-vista]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("#vista-caja").hidden = vista !== "caja"; $("#vista-cocina").hidden = vista !== "cocina"; return; }
+  if (b.dataset.mesa) return abrirMesa(b.dataset.mesa);
+  if (b.id === "cerrar-hoja") return cerrarHoja();
+  const accion = b.dataset.pedido ? () => api(`/v1/panel/${encodeURIComponent(R)}/pedido/${b.dataset.pedido}`, { estado: b.dataset.estado })
+    : b.dataset.llamada ? () => api(`/v1/panel/${encodeURIComponent(R)}/llamada/${b.dataset.llamada}`, {})
+    : b.dataset.cobrar ? () => api(`/v1/caja/${encodeURIComponent(R)}/mesa/${encodeURIComponent(mesaAbierta)}/cobrar`, { metodo: b.dataset.cobrar })
+    : b.dataset.abrir ? () => api(`/v1/panel/${encodeURIComponent(R)}/mesa`, { mesa: mesaAbierta, abierta: b.dataset.abrir === "1" }) : null;
+  if (!accion) return;
+  b.disabled = true; ocupado = true;
+  try {
+    const r = await accion();
+    if (b.dataset.cobrar) { aviso(`Mesa ${mesaAbierta} cobrada: ${plata(r.total)} en ${NOMBRE_METODO[b.dataset.cobrar]}. La mesa quedó libre.`); cerrarHoja(); }
+  } catch (err) { aviso(err.message); b.disabled = false; }
+  ocupado = false; cargar();
+});
+
+/* ---------- PIN (los restaurantes reales; el demo entra directo) ---------- */
+function pedirPin(msg) { $("#app").hidden = true; $("#login").hidden = false; $("#msg-login").textContent = msg || ""; $("#pin").focus(); }
+$("#entrar").onclick = () => { PIN = $("#pin").value.trim(); try { sessionStorage.setItem("apex-pin:" + R, PIN); } catch {} cargar(); };
+$("#pin").onkeydown = (e) => { if (e.key === "Enter") $("#entrar").click(); };
+
+cargar();
+setInterval(cargar, 3000);
+setInterval(() => { if (datos && !ocupado) pintar(); }, 30000);      // los «hace N min» se actualizan solos
+</script>
+</body>
+</html>

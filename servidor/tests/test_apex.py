@@ -712,3 +712,37 @@ def test_calificacion_en_la_mesa_despues_de_pedir(c, axtra):
     assert c.post("/v1/resena", json={"sesion": s["sesion"], "secreto": "mal", "estrellas": 5}, headers=ORIGEN).status_code == 401
     assert apex_app.enlace_google({"google_resenas": "https://evil.com/x"}) == ""
     assert apex_app.enlace_google({"google_resenas": "https://g.page/r/CabC123/review"}) == "https://g.page/r/CabC123/review"
+
+
+def test_caja_de_apex_play_cuenta_por_mesa_llamadas_y_cobro(c, axtra, monkeypatch):
+    """La caja del demo se ve sin PIN; cada mesa muestra su cuenta, las llamadas al mesero y se cobra."""
+    sin_ejemplo = config.restaurante                                        # en las pruebas ningún restaurante es «ejemplo»
+    monkeypatch.setattr(config, "restaurante", lambda rid: {**sin_ejemplo(rid), "ejemplo": rid == "demo"} if sin_ejemplo(rid) else None)
+    s = sesion(c, "4").json()
+    accion(c, s, "pedir", plato_id="bandeja"); accion(c, s, "pedir", plato_id="limonada")
+    accion(c, s, "confirmar"); accion(c, s, "confirmar")
+    accion(c, s, "mesero")
+    caja = c.get("/v1/caja/demo").json()                                   # sin PIN: es la demostración
+    m4 = next(m for m in caja["mesas"] if m["mesa"] == "4")
+    assert caja["sin_pin"] and m4["total"] == 38000 + 12000 and m4["activos"] == 1 and m4["personas"] == 1
+    assert m4["llamadas"] and caja["comandas"][0]["mesa"] == "4" and caja["hoy"]["ventas"] == 50000
+    pid = caja["comandas"][0]["id"]
+    assert c.post(f"/v1/panel/demo/pedido/{pid}", json={"estado": "entregado"}).status_code == 200
+    assert c.post(f"/v1/panel/demo/llamada/{m4['llamadas'][0]['id']}", json={}).status_code == 200
+    r = c.post("/v1/caja/demo/mesa/4/cobrar", json={"metodo": "datafono"})
+    assert r.status_code == 200 and r.json()["total"] == 50000
+    caja = c.get("/v1/caja/demo").json()
+    m4 = next(m for m in caja["mesas"] if m["mesa"] == "4")
+    assert m4["total"] == 0 and m4["abierta"] and not m4["llamadas"] and caja["hoy"]["cobrado"] == 50000
+    assert caja["servidos"][0]["id"] == pid and caja["servidos"][0]["cobro"] == "datafono"
+    assert c.post("/v1/caja/demo/mesa/99/cobrar", json={"metodo": "efectivo"}).status_code == 404
+    assert c.post("/v1/caja/demo/mesa/4/cobrar", json={"metodo": "bitcoin"}).status_code == 422
+    assert c.get("/v1/menu/demo").json()["caja_demo"] is True
+    assert c.get("/caja").status_code == 200
+
+
+def test_caja_de_un_restaurante_real_pide_pin(c, axtra):
+    assert c.get("/v1/caja/demo").status_code == 401                 # sin «ejemplo», la caja pide PIN
+    assert c.get("/v1/caja/demo", headers=PIN).status_code == 200
+    assert c.get("/v1/caja/domicilios").status_code == 401           # domicilios tiene datos de personas: siempre con PIN
+    assert c.get("/v1/menu/domicilios").json()["caja_demo"] is False

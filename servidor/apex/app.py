@@ -157,6 +157,7 @@ def menu(rid: str, request: Request, idioma: str = ""):
     r = config.localizar(_restaurante(rid), idioma[:5])
     return {"id": r["id"], "nombre": r["nombre"], "moneda": r.get("moneda", "COP"), "idioma": r["idioma"], "idiomas": _idiomas(r),
             "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
+            "caja_demo": bool(r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio")),
             "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "modelo3d", "foto",
                                               "grupo", "antes", "oferta", "foto_completa")}
                      for p in r["menu"]]}
@@ -208,10 +209,13 @@ def crear_sesion(p: PedidoSesion, request: Request):
     r = config.localizar(r, idioma)
     if r.get("ejemplo") or r.get("domicilio"):
         # Ejemplo o domicilios: sin mesas, cada persona que abre el link tiene su propia conversación.
+        # En el demo, si el link trae una mesa que existe, el pedido llega a esa mesa en la caja (para mostrarla funcionando).
         sid = uuid.uuid4().hex
-        secreto = db.nueva_sesion(sid, r["id"], "domicilio" if r.get("domicilio") else "ejemplo", idioma)
+        mesa = "domicilio" if r.get("domicilio") else (p.mesa if p.mesa in r.get("mesas", []) else "ejemplo")
+        persona = db.siguiente_persona(r["id"], mesa) if mesa not in ("domicilio", "ejemplo") else 1
+        secreto = db.nueva_sesion(sid, r["id"], mesa, idioma, persona)
         return {"sesion": sid, "secreto": secreto, "frases": _frases(r), "saludo": r["frases"]["saludo"], "ejemplo": True,
-                "sin_voz": db.gasto_mes(r["id"]) >= r["topes"]["tope_cop_mes"]}
+                "sin_voz": db.gasto_mes(r["id"]) >= r["topes"]["tope_cop_mes"], **({"persona": persona} if persona > 1 or mesa != "ejemplo" else {})}
     limitar(f"sesion-mesa:{r['id']}:{p.mesa}", 12, 60)
     if p.mesa not in r.get("mesas", []):
         raise HTTPException(404, "mesa no existe")
@@ -612,6 +616,8 @@ async def terminar(request: Request):
 def _panel(request: Request, rid: str) -> dict:
     r = _restaurante(rid)
     limitar(f"panel:{ip(request)}", 120, 60)
+    if r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio"):
+        return r                    # la caja del restaurante de demostración se ve sin PIN (no hay datos de personas)
     dado = request.headers.get("x-apex-pin", "")[:20]
     fallos = _cubos[f"pin-mal:{ip(request)}"]
     if len([t for t in fallos if time.time() - t < 600]) >= 8:      # bloqueado ANTES de probar otro PIN
@@ -808,6 +814,59 @@ def mesas_publicas(rid: str, request: Request):
     limitar(f"menu:{ip(request)}", 60, 60)
     r = _restaurante(rid)
     return {"id": r["id"], "nombre": r["nombre"], "mesas": r.get("mesas", []), "idiomas": _idiomas(r)}
+
+
+# ---------------- Caja de Apex Play: mesas, comandas, llamadas al mesero y la cuenta de cada mesa ----------------
+def _inicio_dia_colombia() -> float:
+    ahora = time.time()
+    return ahora - ((ahora - 5 * 3600) % 86400)
+
+
+@app.get("/v1/caja/{rid}")
+def caja_estado(rid: str, request: Request):
+    r = _panel(request, rid)
+    abiertas, siempre = db.mesas(rid), bool(r.get("mesas_siempre_abiertas") or r.get("ejemplo"))
+    personas = defaultdict(int)
+    for s in db.sesiones_abiertas():
+        if s["restaurante"] == rid:
+            personas[s["mesa"]] += 1
+    llamadas = db.llamadas(rid)
+    mesas = []
+    for m in r["mesas"]:
+        cuenta = [p for p in db.pedidos_mesa(rid, m) if not p.get("cobro")]
+        mesas.append({"mesa": m, "abierta": siempre or abiertas.get(m, False), "personas": personas[m],
+                      "total": sum(p["total"] for p in cuenta), "pedidos": len(cuenta),
+                      "activos": sum(p["estado"] in ("nuevo", "preparando") for p in cuenta),
+                      "llamadas": [l for l in llamadas if l["mesa"] == m], "alerta": next((p["alerta"] for p in cuenta if p.get("alerta")), ""),
+                      "cuenta": cuenta})
+    recientes = [p for p in db.pedidos(rid, 80) if p["mesa"] != "domicilio"]
+    comandas = [p for p in recientes if p["estado"] in ("nuevo", "preparando")]
+    servidos = [p for p in recientes if p["estado"] == "entregado" and time.time() - p["creado"] < 3 * 3600][:12]
+    return {"restaurante": r["nombre"], "moneda": r.get("moneda", "COP"), "ejemplo": bool(r.get("ejemplo")), "siempre_abiertas": siempre,
+            "sin_pin": bool(r.get("caja_abierta") and r.get("ejemplo")), "mesas": mesas, "comandas": sorted(comandas, key=lambda p: p["creado"]),
+            "servidos": servidos, "llamadas": llamadas, "hoy": db.ventas_desde(rid, _inicio_dia_colombia()), "resenas": db.resenas(rid, 5)}
+
+
+class Cobro(BaseModel):
+    metodo: str = Field(pattern="^(efectivo|datafono|nequi|transferencia|otro)$")
+
+
+@app.post("/v1/caja/{rid}/mesa/{mesa}/cobrar")
+def caja_cobrar(rid: str, mesa: str, c: Cobro, request: Request):
+    """Cobra la cuenta de la mesa y la deja libre para los siguientes clientes."""
+    r = _panel(request, rid)
+    if mesa not in r["mesas"]:
+        raise HTTPException(404, "mesa no existe")
+    hecho = db.cobrar_mesa(rid, mesa, c.metodo)
+    db.cambiar_mesa(rid, mesa, False)                    # se van los clientes: termina su conversación
+    if r.get("mesas_siempre_abiertas") or r.get("ejemplo"):
+        db.cambiar_mesa(rid, mesa, True)                  # en el demo la mesa queda lista otra vez, con la cuenta en cero
+    return {"ok": True, **hecho}
+
+
+@app.get("/caja")
+def caja():
+    return _pagina("caja.html")
 
 
 @app.get("/panel")
