@@ -36,7 +36,8 @@
         "huevo"
       ],
       "explicacion": "El desayuno de la abuela antioqueña: lo que sobró de la noche anterior, salteado y con huevo.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/calentado.jpg"
     },
     {
       "id": "pericos",
@@ -49,7 +50,8 @@
         "lácteos"
       ],
       "explicacion": "Huevos revueltos colombianos con tomate y cebolla; se acompañan con arepa de maíz.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/pericos.jpg"
     },
     {
       "id": "changua",
@@ -63,7 +65,8 @@
         "gluten"
       ],
       "explicacion": "Sopa caliente de leche con huevo, típica de los desayunos fríos de Bogotá.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/changua.jpg"
     },
     {
       "id": "arepa_huevo",
@@ -76,7 +79,8 @@
         "lácteos"
       ],
       "explicacion": "Clásico de la costa caribe: una arepa frita con un huevo entero adentro.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/arepa_huevo.jpg"
     },
     {
       "id": "omelet",
@@ -101,7 +105,8 @@
         "huevo"
       ],
       "explicacion": "Se cocina envuelto en hoja de plátano; se come con chocolate caliente y pan.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/tamal.jpg"
     },
     {
       "id": "empanadas",
@@ -111,7 +116,8 @@
       "descripcion": "Empanadas de maíz rellenas de papa y carne, con ají de la casa.",
       "alergenos": [],
       "explicacion": "Empanadas crocantes de maíz; el ají es una salsa fresca un poco picante.",
-      "picante": 1
+      "picante": 1,
+      "foto": "/web/fotos/empanadas.jpg"
     },
     {
       "id": "patacones",
@@ -121,7 +127,8 @@
       "descripcion": "Plátano verde frito y aplastado, con hogao de tomate y cebolla y guacamole.",
       "alergenos": [],
       "explicacion": "Rodajas de plátano verde fritas dos veces, crocantes; se mojan en salsa de tomate y cebolla.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/patacones.jpg"
     },
     {
       "id": "ceviche",
@@ -134,7 +141,8 @@
         "gluten"
       ],
       "explicacion": "Estilo cartagenero: camarones cocidos con limón y una salsa rosada, con galletas saladas.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/ceviche.jpg"
     },
     {
       "id": "arepa_choclo",
@@ -146,7 +154,8 @@
         "lácteos"
       ],
       "explicacion": "Arepa de maíz dulce, suave, con queso fresco que se derrite.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/arepa_choclo.jpg"
     },
     {
       "id": "ejecutivo",
@@ -159,7 +168,8 @@
       ],
       "explicacion": "El almuerzo corriente colombiano: sopa, plato completo y jugo; cambia cada día.",
       "picante": 0,
-      "del_dia": true
+      "del_dia": true,
+      "foto": "/web/fotos/ejecutivo.jpg"
     },
     {
       "id": "bandeja",
@@ -196,7 +206,8 @@
       "descripcion": "Caldo de gallina criolla con yuca, plátano, mazorca y papa; arroz y aguacate aparte.",
       "alergenos": [],
       "explicacion": "Sopa espesa de domingo en Colombia, con gallina de campo y verduras.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/sancocho.jpg"
     },
     {
       "id": "posta",
@@ -206,7 +217,8 @@
       "descripcion": "Carne de res en salsa dulce de panela y Coca-Cola, con arroz con coco y tajadas.",
       "alergenos": [],
       "explicacion": "Plato típico de Cartagena: carne en salsa oscura dulce y salada, cocida por horas.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/posta.jpg"
     },
     {
       "id": "mojarra",
@@ -218,7 +230,8 @@
         "pescado"
       ],
       "explicacion": "Pescado entero frito, crocante, como se come frente al mar en el Caribe.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/mojarra.jpg"
     },
     {
       "id": "cazuela",
@@ -232,7 +245,8 @@
         "lácteos"
       ],
       "explicacion": "Guiso cremoso de mariscos con leche de coco, especialidad de la costa.",
-      "picante": 1
+      "picante": 1,
+      "foto": "/web/fotos/cazuela.jpg"
     },
     {
       "id": "limonada",
@@ -255,7 +269,8 @@
       "descripcion": "Lulo natural, en agua o en leche.",
       "alergenos": [],
       "explicacion": "Fruta andina ácida y refrescante, muy típica de Colombia.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/lulo.jpg"
     },
     {
       "id": "cafe",
@@ -265,7 +280,8 @@
       "descripcion": "Café colombiano de origen, filtrado o en espresso.",
       "alergenos": [],
       "explicacion": "Café cultivado en las montañas de Colombia.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/cafe.jpg"
     },
     {
       "id": "aguapanela",
@@ -275,7 +291,8 @@
       "descripcion": "Bebida de panela, fría con limón o caliente con queso.",
       "alergenos": [],
       "explicacion": "Agua endulzada con panela (azúcar de caña sin refinar), muy colombiana.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/aguapanela.jpg"
     },
     {
       "id": "mojito",
@@ -285,7 +302,8 @@
       "descripcion": "Ron blanco, hierbabuena, limón y soda.",
       "alergenos": [],
       "explicacion": "Cóctel refrescante de ron con menta y limón.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/mojito.jpg"
     },
     {
       "id": "margarita",
@@ -295,7 +313,8 @@
       "descripcion": "Tequila, maracuyá fresco y limón, con borde de sal.",
       "alergenos": [],
       "explicacion": "Margarita con maracuyá, una fruta tropical ácida y aromática.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/margarita.jpg"
     },
     {
       "id": "cerveza",
@@ -307,7 +326,8 @@
         "gluten"
       ],
       "explicacion": "Cerveza rubia colombiana.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/cerveza.jpg"
     },
     {
       "id": "torta",
@@ -339,7 +359,8 @@
         "gluten"
       ],
       "explicacion": "Bizcocho muy húmedo, empapado en tres tipos de leche.",
-      "picante": 0
+      "picante": 0,
+      "foto": "/web/fotos/tres_leches.jpg"
     },
     {
       "id": "obleas",
@@ -1231,5 +1252,6 @@
         "margarita": 13000
       }
     }
-  ]
+  ],
+  "creditos_fotos": true
 }

@@ -158,6 +158,7 @@ def menu(rid: str, request: Request, idioma: str = ""):
     return {"id": r["id"], "nombre": r["nombre"], "moneda": r.get("moneda", "COP"), "idioma": r["idioma"], "idiomas": _idiomas(r),
             "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
             "caja_demo": bool(r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio")),
+            "creditos_fotos": "/creditos-fotos" if r.get("creditos_fotos") else None,
             "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "modelo3d", "foto",
                                               "grupo", "antes", "oferta", "foto_completa", "disponible", "no_disponible",
                                               "horario", "horario_texto", "promo", "picante", "seccion", "del_dia")}
@@ -916,6 +917,12 @@ def caja_cobrar(rid: str, mesa: str, c: Cobro, request: Request):
     if r.get("mesas_siempre_abiertas") or r.get("ejemplo"):
         db.cambiar_mesa(rid, mesa, True)                  # en el demo la mesa queda lista otra vez, con la cuenta en cero
     return {"ok": True, **hecho}
+
+
+@app.get("/creditos-fotos")
+def creditos_fotos():
+    """Autoría y licencia de las fotos libres (Wikimedia Commons) de la carta de demostración."""
+    return _pagina("creditos-fotos.html")
 
 
 @app.get("/caja")
