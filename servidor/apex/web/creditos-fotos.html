@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Créditos de las fotos</title>
+<meta name="robots" content="noindex">
+<style>
+:root { --noche: #0b1626; --tarjeta: #121e30; --tinta: #eef3fa; --suave: #93a4bb; --hielo: #8be9ff; --linea: rgba(139,233,255,.14); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--noche); color: var(--tinta); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: min(760px, 100%); margin: 0 auto; padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
+h1 { font-size: 22px; margin: 0; } p { margin: 0; color: var(--suave); font-size: 14px; }
+a { color: var(--hielo); }
+.lista { display: grid; gap: 10px; }
+.foto { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 14px; padding: 10px; }
+.foto img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+.foto div { min-width: 0; font-size: 13.5px; } .foto b { display: block; font-size: 15px; }
+.foto small { color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Créditos de las fotos</h1>
+  <p>Las fotos de esta carta de demostración son de Wikimedia Commons y tienen licencias libres (Creative Commons). Aquí está cada autor, su licencia y la foto original.</p>
+  <div class="lista" id="lista"></div>
+</main>
+<script>
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+fetch("/web/fotos/creditos.json").then((r) => r.json()).then((fotos) => {
+  document.getElementById("lista").innerHTML = fotos.map((f) => `<div class="foto"><img src="${esc(f.foto)}" alt="${esc(f.plato)}" loading="lazy">
+    <div><b>${esc(f.plato)}</b>Foto: ${esc(f.autor || "autor en la fuente")} · <a href="${esc(f.licencia_url)}" target="_blank" rel="noopener">${esc(f.licencia)}</a><br>
+    <small>${esc(f.cambios)} · <a href="${esc(f.fuente)}" target="_blank" rel="noopener">original en Wikimedia Commons</a></small></div></div>`).join("");
+}).catch(() => { document.getElementById("lista").textContent = "No se pudieron cargar los créditos."; });
+</script>
+</body>
+</html>

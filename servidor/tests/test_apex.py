@@ -856,3 +856,18 @@ def test_el_orbe_sabe_que_hay_y_que_no(c, axtra, monkeypatch):
     resultado = [m for ruta, kw in axtra.llamadas if ruta == "/pensar" for m in kw["mensajes"] if m.get("role") == "tool"][-1]
     assert "no está disponible ahora" in resultado["content"]
     assert accion(c, s, "ver").json()["pedido"]["platos"] == []                             # no se coló al pedido
+
+
+def test_la_demo_tiene_fotos_reales_con_credito(c):
+    m = c.get("/v1/menu/demo").json()
+    sin_foto = [p["id"] for p in m["menu"] if not p.get("foto")]
+    assert sin_foto == ["obleas"]                                                      # solo las obleas siguen con dibujo
+    creditos = c.get("/web/fotos/creditos.json").json()
+    con_credito = {x["foto"] for x in creditos}
+    assert all(x["autor"] and x["licencia_url"].startswith("https://creativecommons.org/") for x in creditos)
+    for p in m["menu"]:
+        if p.get("foto") and p["id"] not in ("ajiaco", "bandeja", "limonada", "omelet", "torta"):
+            assert p["foto"] in con_credito, p["id"]
+            assert c.get(p["foto"]).status_code == 200
+    assert m["creditos_fotos"] == "/creditos-fotos" and c.get("/creditos-fotos").status_code == 200
+    assert c.get("/v1/menu/domicilios").json()["creditos_fotos"] == "/creditos-fotos"
