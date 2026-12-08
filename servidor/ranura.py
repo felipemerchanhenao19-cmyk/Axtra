@@ -91,7 +91,37 @@ def escuchar(audio: bytes = Body(..., media_type="application/octet-stream"), id
     if r is None or r.status_code >= 400:
         raise HTTPException(502, error)
     d = r.json()
-    return {"texto": (d.get("text") or "").strip(), "segundos": float(d.get("duration") or 0), "proveedor": "groq"}
+    return {"texto": texto_confiable(d, pista), "segundos": float(d.get("duration") or 0), "proveedor": "groq"}
+
+
+# Frases que Whisper inventa cuando solo oye ruido (vienen de los subtítulos de videos con los que aprendió)
+ALUCINACIONES = re.compile(r"subt[ií]tulos? (realizados|por|de)|amara\.org|gracias por ver|no olvides suscribirte|suscr[ií]bete|"
+                           r"thanks? (you )?for watching|like and subscribe|sous-titr|untertitel|продолжение следует|ご視聴", re.I)
+
+
+def _norm(t: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFD", (t or "").lower())
+    return re.sub(r"[^\w ]+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
+
+
+def texto_confiable(d: dict, pista: str = "") -> str:
+    """Lo que de verdad dijo el cliente: se quitan los pedazos que Whisper no oyó con claridad (ruido que convierte en
+    palabras), sus frases inventadas y la lista de platos de la pista repetida cuando no hubo voz."""
+    segmentos = d.get("segments") or []
+    if segmentos:
+        buenos = [x for x in segmentos
+                  if not (float(x.get("no_speech_prob") or 0) > 0.6 and float(x.get("avg_logprob") or 0) < -0.7)
+                  and float(x.get("compression_ratio") or 0) < 2.6 and not ALUCINACIONES.search(x.get("text") or "")]
+        texto = " ".join((x.get("text") or "").strip() for x in buenos)
+    else:
+        texto = "" if ALUCINACIONES.search(d.get("text") or "") else (d.get("text") or "")
+    platos = [p for p in (_norm(x) for x in pista.split(",")) if p]
+    if len(platos) >= 3:
+        dicho = _norm(texto)
+        if sum(p in dicho for p in platos) >= max(3, int(len(platos) * 0.6)):
+            return ""                                     # repitió la carta: no hubo pedido real
+    return re.sub(r"\s+", " ", texto).strip()
 
 
 # ---------------- Cerebro: piensa y decide qué herramientas usar ----------------

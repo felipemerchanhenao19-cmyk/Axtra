@@ -746,3 +746,24 @@ def test_caja_de_un_restaurante_real_pide_pin(c, axtra):
     assert c.get("/v1/caja/demo", headers=PIN).status_code == 200
     assert c.get("/v1/caja/domicilios").status_code == 401           # domicilios tiene datos de personas: siempre con PIN
     assert c.get("/v1/menu/domicilios").json()["caja_demo"] is False
+
+
+def test_historial_de_ventas_por_dia_hora_y_forma_de_pago(c, axtra):
+    s = sesion(c, "6").json()
+    accion(c, s, "pedir", plato_id="ajiaco"); accion(c, s, "confirmar"); accion(c, s, "confirmar")
+    c.post("/v1/caja/demo/mesa/6/cobrar", json={"metodo": "nequi"}, headers=PIN)
+    h = c.get("/v1/caja/demo/historial", headers=PIN).json()
+    assert h["dias"][0]["dia"] == h["dia"] and h["resumen"]["pedidos"] >= 1 and h["pagos"].get("nequi", 0) >= 32000
+    assert sum(x["pedidos"] for x in h["horas"]) == h["resumen"]["pedidos"]
+    assert any(p["mesa"] == "6" and p["cobro"] == "nequi" for p in h["pedidos"])
+    assert c.get("/v1/caja/demo/historial", params={"dia": "2001-01-01"}, headers=PIN).json()["pedidos"] == []
+    assert c.get("/v1/caja/demo/historial").status_code == 401                     # con PIN (aquí no es «ejemplo»)
+
+
+def test_la_demostracion_se_limpia_sola():
+    db.nuevo_pedido("demo_limpieza", "1", "s", [], 1000)
+    db.llamar_mesero("demo_limpieza", "1", "prueba")
+    db._ejecutar("UPDATE pedidos SET creado=creado-3600 WHERE restaurante='demo_limpieza'")
+    db.nuevo_pedido("demo_limpieza", "2", "s", [], 2000)
+    db.borrar_demo("demo_limpieza", 30 * 60)
+    assert [p["mesa"] for p in db.pedidos("demo_limpieza")] == ["2"] and len(db.llamadas("demo_limpieza")) == 1   # la llamada es reciente

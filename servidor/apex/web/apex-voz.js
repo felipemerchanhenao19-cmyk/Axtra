@@ -212,7 +212,10 @@
         // Fin de la frase: cuando la voz de quien habla (cerca del celular) baja, aunque siga el ruido del restaurante.
         this.pico = Math.max((this.pico || umbral) * 0.997, rms);
         if (rms > Math.max(umbral, this.pico * 0.3)) this.ultimaVoz = ahora;
-        if (ahora - this.ultimaVoz > 700 || ahora - this.inicioGrab > 7000) this._enviar();
+        // Quien apenas empieza («Quiero…») suele pensar un momento: se le espera más. Un pedido de varios platos cabe
+        // completo (antes se cortaba a los 7 segundos).
+        const hablado = this.ultimaVoz - this.inicioGrab, espera = hablado < 1500 ? 1100 : 800;
+        if (ahora - this.ultimaVoz > espera || ahora - this.inicioGrab > 15000) this._enviar();
       }
     }
 

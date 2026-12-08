@@ -248,6 +248,28 @@ def pedido(rid: str, pid: int):
     return _pedido_dict(f) if f else None
 
 
+def borrar_demo(rid: str, segundos: float):
+    """Los restaurantes de demostración se limpian solos: pedidos, llamadas y calificaciones de hace más de N segundos."""
+    limite = time.time() - segundos
+    _ejecutar("DELETE FROM pedidos WHERE restaurante=? AND creado<?", (rid, limite))
+    _ejecutar("DELETE FROM llamadas WHERE restaurante=? AND creada<?", (rid, limite))
+    _ejecutar("DELETE FROM resenas WHERE restaurante=? AND creada<?", (rid, limite))
+
+
+def historial_dias(rid: str, dias: int = 120) -> list:
+    """Lo vendido cada día (hora de Colombia), del más reciente al más antiguo."""
+    return [dict(f) for f in conn().execute(
+        "SELECT date(creado - 18000, 'unixepoch') AS dia, count(*) AS pedidos, COALESCE(sum(total), 0) AS ventas "
+        "FROM pedidos WHERE restaurante=? AND estado!='cancelado' AND creado>=? GROUP BY dia ORDER BY dia DESC",
+        (rid, time.time() - dias * 86400))]
+
+
+def pedidos_dia(rid: str, dia: str) -> list:
+    """Todos los pedidos de un día (AAAA-MM-DD, hora de Colombia), del primero al último."""
+    return [_pedido_dict(f) for f in conn().execute(
+        "SELECT * FROM pedidos WHERE restaurante=? AND date(creado - 18000, 'unixepoch')=? ORDER BY creado", (rid, dia))]
+
+
 def borrar_pedidos_viejos(rid: str, segundos: float):
     """Los ejemplos no guardan datos de la gente: nombres, teléfonos y direcciones se borran solos."""
     _ejecutar("DELETE FROM pedidos WHERE restaurante=? AND creado<?", (rid, time.time() - segundos))

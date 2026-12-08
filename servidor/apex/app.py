@@ -54,8 +54,8 @@ def _vigilante():
         try:
             revisar_sesiones()
             for r in config.restaurantes().values():
-                if r.get("ejemplo") and r.get("domicilio"):
-                    db.borrar_pedidos_viejos(r["id"], 6 * 3600)
+                if r.get("ejemplo"):                   # las demostraciones se limpian solas cada 30 minutos
+                    db.borrar_demo(r["id"], 30 * 60)
         except Exception:
             pass
         time.sleep(15)
@@ -841,10 +841,32 @@ def caja_estado(rid: str, request: Request):
                       "cuenta": cuenta})
     recientes = [p for p in db.pedidos(rid, 80) if p["mesa"] != "domicilio"]
     comandas = [p for p in recientes if p["estado"] in ("nuevo", "preparando")]
-    servidos = [p for p in recientes if p["estado"] == "entregado" and time.time() - p["creado"] < 3 * 3600][:12]
+    # Lo servido sale de la pantalla después de una hora (queda en el historial, organizado por días y horas)
+    servidos = [p for p in recientes if p["estado"] == "entregado" and time.time() - p["creado"] < 3600][:12]
     return {"restaurante": r["nombre"], "moneda": r.get("moneda", "COP"), "ejemplo": bool(r.get("ejemplo")), "siempre_abiertas": siempre,
             "sin_pin": bool(r.get("caja_abierta") and r.get("ejemplo")), "mesas": mesas, "comandas": sorted(comandas, key=lambda p: p["creado"]),
             "servidos": servidos, "llamadas": llamadas, "hoy": db.ventas_desde(rid, _inicio_dia_colombia()), "resenas": db.resenas(rid, 5)}
+
+
+@app.get("/v1/caja/{rid}/historial")
+def caja_historial(rid: str, request: Request, dia: str = ""):
+    """El registro de lo vendido: los días con ventas y, para el día elegido, las ventas por hora, por forma de pago y cada pedido."""
+    r = _panel(request, rid)
+    dias = db.historial_dias(rid)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia or ""):
+        dia = dias[0]["dia"] if dias else time.strftime("%Y-%m-%d", time.gmtime(time.time() - 5 * 3600))
+    pedidos = db.pedidos_dia(rid, dia)
+    validos = [p for p in pedidos if p["estado"] != "cancelado"]
+    horas, pagos = defaultdict(lambda: {"pedidos": 0, "ventas": 0}), defaultdict(float)
+    for p in validos:
+        h = time.strftime("%H", time.gmtime(p["creado"] - 5 * 3600))
+        horas[h]["pedidos"] += 1; horas[h]["ventas"] += p["total"]
+        pagos[p.get("cobro") or ((p.get("entrega") or {}).get("pago") if p.get("entrega") else "") or "sin_cobrar"] += p["total"]
+    return {"restaurante": r["nombre"], "moneda": r.get("moneda", "COP"), "dia": dia, "dias": dias,
+            "resumen": {"pedidos": len(validos), "ventas": sum(p["total"] for p in validos), "cancelados": len(pedidos) - len(validos),
+                        "mesas": len({p["mesa"] for p in validos if p["mesa"] not in ("domicilio", "ejemplo")}),
+                        "domicilios": sum(p["mesa"] == "domicilio" for p in validos)},
+            "horas": [{"hora": h, **v} for h, v in sorted(horas.items())], "pagos": dict(pagos), "pedidos": pedidos}
 
 
 class Cobro(BaseModel):
