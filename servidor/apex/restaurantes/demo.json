@@ -27,6 +27,141 @@
   "info": "Horario: 12 m a 10 p. m. Aceptamos efectivo, tarjetas y Nequi. La bandeja paisa es para una persona con mucho apetito.",
   "menu": [
     {
+      "id": "calentado",
+      "nombre": "Calentado paisa",
+      "precio": 18000,
+      "grupo": "Desayunos",
+      "descripcion": "Fríjoles y arroz recalentados con huevo frito, arepa, chorizo y aguacate.",
+      "alergenos": [
+        "huevo"
+      ],
+      "explicacion": "El desayuno de la abuela antioqueña: lo que sobró de la noche anterior, salteado y con huevo.",
+      "picante": 0
+    },
+    {
+      "id": "pericos",
+      "nombre": "Huevos pericos con arepa",
+      "precio": 14000,
+      "grupo": "Desayunos",
+      "descripcion": "Huevos revueltos con tomate y cebolla larga, arepa con mantequilla y queso.",
+      "alergenos": [
+        "huevo",
+        "lácteos"
+      ],
+      "explicacion": "Huevos revueltos colombianos con tomate y cebolla; se acompañan con arepa de maíz.",
+      "picante": 0
+    },
+    {
+      "id": "changua",
+      "nombre": "Changua bogotana",
+      "precio": 13000,
+      "grupo": "Desayunos",
+      "descripcion": "Caldo de leche con huevo pochado, cilantro, cebolla larga y pan tostado.",
+      "alergenos": [
+        "huevo",
+        "lácteos",
+        "gluten"
+      ],
+      "explicacion": "Sopa caliente de leche con huevo, típica de los desayunos fríos de Bogotá.",
+      "picante": 0
+    },
+    {
+      "id": "arepa_huevo",
+      "nombre": "Arepa de huevo",
+      "precio": 8000,
+      "grupo": "Desayunos",
+      "descripcion": "Arepa de maíz frita, rellena de huevo; con suero costeño.",
+      "alergenos": [
+        "huevo",
+        "lácteos"
+      ],
+      "explicacion": "Clásico de la costa caribe: una arepa frita con un huevo entero adentro.",
+      "picante": 0
+    },
+    {
+      "id": "omelet",
+      "nombre": "Omelet ranchero",
+      "precio": 24000,
+      "grupo": "Desayunos",
+      "descripcion": "Tres huevos con tomate, cebolla, pimentón y salsa ranchera.",
+      "alergenos": [
+        "huevo"
+      ],
+      "foto": "/web/fotos/omelet.jpg",
+      "explicacion": "Tortilla de huevo con verduras y salsa ranchera de tomate, suave.",
+      "picante": 1
+    },
+    {
+      "id": "tamal",
+      "nombre": "Tamal tolimense",
+      "precio": 16000,
+      "grupo": "Desayunos",
+      "descripcion": "Masa de maíz con cerdo, pollo, huevo, arveja y zanahoria, cocido en hoja de plátano.",
+      "alergenos": [
+        "huevo"
+      ],
+      "explicacion": "Se cocina envuelto en hoja de plátano; se come con chocolate caliente y pan.",
+      "picante": 0
+    },
+    {
+      "id": "empanadas",
+      "nombre": "Empanadas (3)",
+      "precio": 10000,
+      "grupo": "Entradas",
+      "descripcion": "Empanadas de maíz rellenas de papa y carne, con ají de la casa.",
+      "alergenos": [],
+      "explicacion": "Empanadas crocantes de maíz; el ají es una salsa fresca un poco picante.",
+      "picante": 1
+    },
+    {
+      "id": "patacones",
+      "nombre": "Patacones con hogao",
+      "precio": 12000,
+      "grupo": "Entradas",
+      "descripcion": "Plátano verde frito y aplastado, con hogao de tomate y cebolla y guacamole.",
+      "alergenos": [],
+      "explicacion": "Rodajas de plátano verde fritas dos veces, crocantes; se mojan en salsa de tomate y cebolla.",
+      "picante": 0
+    },
+    {
+      "id": "ceviche",
+      "nombre": "Ceviche de camarón",
+      "precio": 24000,
+      "grupo": "Entradas",
+      "descripcion": "Camarones en limón con cebolla morada, cilantro, salsa de tomate y galletas.",
+      "alergenos": [
+        "mariscos",
+        "gluten"
+      ],
+      "explicacion": "Estilo cartagenero: camarones cocidos con limón y una salsa rosada, con galletas saladas.",
+      "picante": 0
+    },
+    {
+      "id": "arepa_choclo",
+      "nombre": "Arepa de choclo con quesillo",
+      "precio": 11000,
+      "grupo": "Entradas",
+      "descripcion": "Arepa dulce de maíz tierno con quesillo derretido y mantequilla.",
+      "alergenos": [
+        "lácteos"
+      ],
+      "explicacion": "Arepa de maíz dulce, suave, con queso fresco que se derrite.",
+      "picante": 0
+    },
+    {
+      "id": "ejecutivo",
+      "nombre": "Menú del día",
+      "precio": 22000,
+      "grupo": "Almuerzo ejecutivo",
+      "descripcion": "Sopa del día, plato fuerte con arroz, ensalada y principio, jugo natural.",
+      "alergenos": [
+        "lácteos"
+      ],
+      "explicacion": "El almuerzo corriente colombiano: sopa, plato completo y jugo; cambia cada día.",
+      "picante": 0,
+      "del_dia": true
+    },
+    {
       "id": "bandeja",
       "nombre": "Bandeja paisa",
       "precio": 38000,
@@ -54,16 +189,49 @@
       "picante": 0
     },
     {
-      "id": "omelet",
-      "nombre": "Omelet ranchero",
-      "precio": 24000,
+      "id": "sancocho",
+      "nombre": "Sancocho de gallina",
+      "precio": 30000,
       "grupo": "Platos fuertes",
-      "descripcion": "Tres huevos con tomate, cebolla, pimentón y salsa ranchera.",
+      "descripcion": "Caldo de gallina criolla con yuca, plátano, mazorca y papa; arroz y aguacate aparte.",
+      "alergenos": [],
+      "explicacion": "Sopa espesa de domingo en Colombia, con gallina de campo y verduras.",
+      "picante": 0
+    },
+    {
+      "id": "posta",
+      "nombre": "Posta negra cartagenera",
+      "precio": 42000,
+      "grupo": "Platos fuertes",
+      "descripcion": "Carne de res en salsa dulce de panela y Coca-Cola, con arroz con coco y tajadas.",
+      "alergenos": [],
+      "explicacion": "Plato típico de Cartagena: carne en salsa oscura dulce y salada, cocida por horas.",
+      "picante": 0
+    },
+    {
+      "id": "mojarra",
+      "nombre": "Mojarra frita",
+      "precio": 39000,
+      "grupo": "Platos fuertes",
+      "descripcion": "Mojarra entera frita, con patacones, arroz con coco y ensalada.",
       "alergenos": [
-        "huevo"
+        "pescado"
       ],
-      "foto": "/web/fotos/omelet.jpg",
-      "explicacion": "Tortilla de huevo con verduras y salsa ranchera de tomate, suave.",
+      "explicacion": "Pescado entero frito, crocante, como se come frente al mar en el Caribe.",
+      "picante": 0
+    },
+    {
+      "id": "cazuela",
+      "nombre": "Cazuela de mariscos",
+      "precio": 48000,
+      "grupo": "Platos fuertes",
+      "descripcion": "Camarón, calamar, pulpo y pescado en salsa cremosa de coco; con arroz y patacón.",
+      "alergenos": [
+        "mariscos",
+        "pescado",
+        "lácteos"
+      ],
+      "explicacion": "Guiso cremoso de mariscos con leche de coco, especialidad de la costa.",
       "picante": 1
     },
     {
@@ -80,12 +248,74 @@
       "picante": 0
     },
     {
+      "id": "lulo",
+      "nombre": "Jugo de lulo",
+      "precio": 9000,
+      "grupo": "Bebidas",
+      "descripcion": "Lulo natural, en agua o en leche.",
+      "alergenos": [],
+      "explicacion": "Fruta andina ácida y refrescante, muy típica de Colombia.",
+      "picante": 0
+    },
+    {
+      "id": "cafe",
+      "nombre": "Café de origen",
+      "precio": 6000,
+      "grupo": "Bebidas",
+      "descripcion": "Café colombiano de origen, filtrado o en espresso.",
+      "alergenos": [],
+      "explicacion": "Café cultivado en las montañas de Colombia.",
+      "picante": 0
+    },
+    {
+      "id": "aguapanela",
+      "nombre": "Aguapanela con limón",
+      "precio": 5000,
+      "grupo": "Bebidas",
+      "descripcion": "Bebida de panela, fría con limón o caliente con queso.",
+      "alergenos": [],
+      "explicacion": "Agua endulzada con panela (azúcar de caña sin refinar), muy colombiana.",
+      "picante": 0
+    },
+    {
+      "id": "mojito",
+      "nombre": "Mojito de la casa",
+      "precio": 26000,
+      "grupo": "Cócteles",
+      "descripcion": "Ron blanco, hierbabuena, limón y soda.",
+      "alergenos": [],
+      "explicacion": "Cóctel refrescante de ron con menta y limón.",
+      "picante": 0
+    },
+    {
+      "id": "margarita",
+      "nombre": "Margarita de maracuyá",
+      "precio": 26000,
+      "grupo": "Cócteles",
+      "descripcion": "Tequila, maracuyá fresco y limón, con borde de sal.",
+      "alergenos": [],
+      "explicacion": "Margarita con maracuyá, una fruta tropical ácida y aromática.",
+      "picante": 0
+    },
+    {
+      "id": "cerveza",
+      "nombre": "Cerveza nacional",
+      "precio": 9000,
+      "grupo": "Cócteles",
+      "descripcion": "Cerveza colombiana bien fría.",
+      "alergenos": [
+        "gluten"
+      ],
+      "explicacion": "Cerveza rubia colombiana.",
+      "picante": 0
+    },
+    {
       "id": "torta",
       "nombre": "Torta de chocolate",
       "precio": 14000,
       "antes": 19000,
       "oferta": true,
-      "grupo": "Postre del día",
+      "grupo": "Postres",
       "descripcion": "Húmeda, en capas, con crema de chocolate y cacao. Está en oferta hoy.",
       "alergenos": [
         "lácteos",
@@ -95,6 +325,33 @@
       "foto": "/web/fotos/torta.jpg",
       "modelo3d": "/web/modelos/torta.glb",
       "explicacion": "Postre de chocolate en capas.",
+      "picante": 0
+    },
+    {
+      "id": "tres_leches",
+      "nombre": "Torta tres leches",
+      "precio": 12000,
+      "grupo": "Postres",
+      "descripcion": "Bizcocho bañado en tres leches con merengue y canela.",
+      "alergenos": [
+        "lácteos",
+        "huevo",
+        "gluten"
+      ],
+      "explicacion": "Bizcocho muy húmedo, empapado en tres tipos de leche.",
+      "picante": 0
+    },
+    {
+      "id": "obleas",
+      "nombre": "Obleas con arequipe",
+      "precio": 9000,
+      "grupo": "Postres",
+      "descripcion": "Obleas crocantes con arequipe, queso y mermelada de mora.",
+      "alergenos": [
+        "lácteos",
+        "gluten"
+      ],
+      "explicacion": "Galletas finas con dulce de leche colombiano; un postre de calle muy querido.",
       "picante": 0
     }
   ],
@@ -140,7 +397,12 @@
       "grupos": {
         "Platos fuertes": "Main dishes",
         "Bebidas": "Drinks",
-        "Postre del día": "Dessert of the day"
+        "Postre del día": "Dessert of the day",
+        "Desayunos": "Breakfast",
+        "Entradas": "Starters",
+        "Almuerzo ejecutivo": "Lunch special",
+        "Cócteles": "Cocktails & beer",
+        "Postres": "Desserts"
       },
       "menu": {
         "bandeja": {
@@ -162,6 +424,94 @@
         "torta": {
           "nombre": "Chocolate cake",
           "descripcion": "Moist and layered, with chocolate cream and cocoa. On special today."
+        },
+        "calentado": {
+          "nombre": "Paisa calentado",
+          "descripcion": "Reheated beans and rice with fried egg, arepa, chorizo and avocado."
+        },
+        "pericos": {
+          "nombre": "Scrambled eggs with arepa",
+          "descripcion": "Eggs scrambled with tomato and scallion, arepa with butter and cheese."
+        },
+        "changua": {
+          "nombre": "Changua (milk & egg soup)",
+          "descripcion": "Milk broth with poached egg, cilantro, scallion and toast."
+        },
+        "arepa_huevo": {
+          "nombre": "Egg-stuffed arepa",
+          "descripcion": "Fried corn arepa with a whole egg inside; with Caribbean sour cream."
+        },
+        "tamal": {
+          "nombre": "Tolima tamale",
+          "descripcion": "Corn dough with pork, chicken, egg, peas and carrot, steamed in plantain leaf."
+        },
+        "empanadas": {
+          "nombre": "Empanadas (3)",
+          "descripcion": "Corn empanadas filled with potato and beef, with house ají."
+        },
+        "patacones": {
+          "nombre": "Patacones with hogao",
+          "descripcion": "Twice-fried green plantain with tomato-onion hogao and guacamole."
+        },
+        "ceviche": {
+          "nombre": "Shrimp ceviche",
+          "descripcion": "Cartagena-style shrimp in lime with red onion, cilantro, pink sauce and crackers."
+        },
+        "arepa_choclo": {
+          "nombre": "Sweet corn arepa with cheese",
+          "descripcion": "Sweet young-corn arepa with melted fresh cheese and butter."
+        },
+        "ejecutivo": {
+          "nombre": "Lunch of the day",
+          "descripcion": "Soup of the day, main plate with rice, salad and sides, fresh juice."
+        },
+        "sancocho": {
+          "nombre": "Hen sancocho",
+          "descripcion": "Free-range hen broth with yuca, plantain, corn and potato; rice and avocado on the side."
+        },
+        "posta": {
+          "nombre": "Cartagena posta negra",
+          "descripcion": "Beef in a sweet panela-and-cola sauce, with coconut rice and fried plantain."
+        },
+        "mojarra": {
+          "nombre": "Fried mojarra fish",
+          "descripcion": "Whole fried tilapia with patacones, coconut rice and salad."
+        },
+        "cazuela": {
+          "nombre": "Seafood casserole",
+          "descripcion": "Shrimp, squid, octopus and fish in a creamy coconut sauce; with rice and patacón."
+        },
+        "lulo": {
+          "nombre": "Lulo juice",
+          "descripcion": "Fresh lulo, with water or milk."
+        },
+        "cafe": {
+          "nombre": "Single-origin coffee",
+          "descripcion": "Colombian single-origin coffee, filter or espresso."
+        },
+        "aguapanela": {
+          "nombre": "Aguapanela with lime",
+          "descripcion": "Cane-sugar drink, cold with lime or hot with cheese."
+        },
+        "mojito": {
+          "nombre": "House mojito",
+          "descripcion": "White rum, mint, lime and soda."
+        },
+        "margarita": {
+          "nombre": "Passion fruit margarita",
+          "descripcion": "Tequila, fresh passion fruit and lime, salt rim."
+        },
+        "cerveza": {
+          "nombre": "Local beer",
+          "descripcion": "Ice-cold Colombian beer."
+        },
+        "tres_leches": {
+          "nombre": "Tres leches cake",
+          "descripcion": "Sponge cake soaked in three milks, with meringue and cinnamon."
+        },
+        "obleas": {
+          "nombre": "Obleas with arequipe",
+          "descripcion": "Crisp wafers with dulce de leche, cheese and blackberry jam."
         }
       },
       "frases": {
@@ -184,7 +534,12 @@
       "grupos": {
         "Platos fuertes": "Plats principaux",
         "Bebidas": "Boissons",
-        "Postre del día": "Dessert du jour"
+        "Postre del día": "Dessert du jour",
+        "Desayunos": "Petit-déjeuner",
+        "Entradas": "Entrées",
+        "Almuerzo ejecutivo": "Menu du midi",
+        "Cócteles": "Cocktails et bière",
+        "Postres": "Desserts"
       },
       "menu": {
         "bandeja": {
@@ -206,6 +561,94 @@
         "torta": {
           "nombre": "Gâteau au chocolat",
           "descripcion": "Moelleux, en couches, avec crème au chocolat et cacao. En promotion aujourd'hui."
+        },
+        "calentado": {
+          "nombre": "Calentado paisa",
+          "descripcion": "Haricots et riz réchauffés avec œuf au plat, arepa, chorizo et avocat."
+        },
+        "pericos": {
+          "nombre": "Œufs pericos et arepa",
+          "descripcion": "Œufs brouillés tomate et ciboule, arepa au beurre et fromage."
+        },
+        "changua": {
+          "nombre": "Changua (soupe au lait et œuf)",
+          "descripcion": "Bouillon de lait, œuf poché, coriandre, ciboule et pain grillé."
+        },
+        "arepa_huevo": {
+          "nombre": "Arepa à l'œuf",
+          "descripcion": "Arepa de maïs frite fourrée d'un œuf ; crème aigre caribéenne."
+        },
+        "tamal": {
+          "nombre": "Tamal de Tolima",
+          "descripcion": "Pâte de maïs au porc, poulet, œuf, petits pois et carotte, cuite en feuille de bananier."
+        },
+        "empanadas": {
+          "nombre": "Empanadas (3)",
+          "descripcion": "Empanadas de maïs, pomme de terre et bœuf, avec ají maison."
+        },
+        "patacones": {
+          "nombre": "Patacones et hogao",
+          "descripcion": "Banane plantain verte frite deux fois, sauce tomate-oignon et guacamole."
+        },
+        "ceviche": {
+          "nombre": "Ceviche de crevettes",
+          "descripcion": "Crevettes au citron vert, oignon rouge, coriandre, sauce rosée et crackers."
+        },
+        "arepa_choclo": {
+          "nombre": "Arepa de maïs doux au fromage",
+          "descripcion": "Arepa de maïs tendre sucrée, fromage frais fondu et beurre."
+        },
+        "ejecutivo": {
+          "nombre": "Menu du jour",
+          "descripcion": "Soupe du jour, plat avec riz, salade et accompagnements, jus frais."
+        },
+        "sancocho": {
+          "nombre": "Sancocho de poule",
+          "descripcion": "Bouillon de poule fermière, manioc, plantain, maïs et pomme de terre ; riz et avocat."
+        },
+        "posta": {
+          "nombre": "Posta negra de Carthagène",
+          "descripcion": "Bœuf en sauce sucrée à la panela et au cola, riz coco et banane frite."
+        },
+        "mojarra": {
+          "nombre": "Mojarra frite",
+          "descripcion": "Tilapia entier frit, patacones, riz coco et salade."
+        },
+        "cazuela": {
+          "nombre": "Cassolette de fruits de mer",
+          "descripcion": "Crevettes, calamar, poulpe et poisson en sauce crémeuse au coco ; riz et patacón."
+        },
+        "lulo": {
+          "nombre": "Jus de lulo",
+          "descripcion": "Lulo frais, à l'eau ou au lait."
+        },
+        "cafe": {
+          "nombre": "Café d'origine",
+          "descripcion": "Café colombien d'origine, filtre ou espresso."
+        },
+        "aguapanela": {
+          "nombre": "Aguapanela au citron",
+          "descripcion": "Boisson à la panela, froide au citron ou chaude avec fromage."
+        },
+        "mojito": {
+          "nombre": "Mojito maison",
+          "descripcion": "Rhum blanc, menthe, citron vert et soda."
+        },
+        "margarita": {
+          "nombre": "Margarita au fruit de la passion",
+          "descripcion": "Tequila, fruit de la passion frais et citron vert, bord salé."
+        },
+        "cerveza": {
+          "nombre": "Bière locale",
+          "descripcion": "Bière colombienne bien fraîche."
+        },
+        "tres_leches": {
+          "nombre": "Gâteau tres leches",
+          "descripcion": "Génoise imbibée de trois laits, meringue et cannelle."
+        },
+        "obleas": {
+          "nombre": "Obleas à l'arequipe",
+          "descripcion": "Gaufrettes croustillantes, confiture de lait, fromage et confiture de mûre."
         }
       },
       "frases": {
@@ -228,7 +671,12 @@
       "grupos": {
         "Platos fuertes": "Pratos principais",
         "Bebidas": "Bebidas",
-        "Postre del día": "Sobremesa do dia"
+        "Postre del día": "Sobremesa do dia",
+        "Desayunos": "Café da manhã",
+        "Entradas": "Entradas",
+        "Almuerzo ejecutivo": "Prato executivo",
+        "Cócteles": "Coquetéis e cerveja",
+        "Postres": "Sobremesas"
       },
       "menu": {
         "bandeja": {
@@ -250,6 +698,94 @@
         "torta": {
           "nombre": "Bolo de chocolate",
           "descripcion": "Úmido, em camadas, com creme de chocolate e cacau. Em oferta hoje."
+        },
+        "calentado": {
+          "nombre": "Calentado paisa",
+          "descripcion": "Feijão e arroz reaquecidos com ovo frito, arepa, linguiça e abacate."
+        },
+        "pericos": {
+          "nombre": "Ovos pericos com arepa",
+          "descripcion": "Ovos mexidos com tomate e cebolinha, arepa com manteiga e queijo."
+        },
+        "changua": {
+          "nombre": "Changua (sopa de leite e ovo)",
+          "descripcion": "Caldo de leite com ovo pochê, coentro, cebolinha e torradas."
+        },
+        "arepa_huevo": {
+          "nombre": "Arepa de ovo",
+          "descripcion": "Arepa de milho frita recheada com ovo; com creme azedo costeño."
+        },
+        "tamal": {
+          "nombre": "Tamal tolimense",
+          "descripcion": "Massa de milho com porco, frango, ovo, ervilha e cenoura, em folha de bananeira."
+        },
+        "empanadas": {
+          "nombre": "Empanadas (3)",
+          "descripcion": "Empanadas de milho com batata e carne, com ají da casa."
+        },
+        "patacones": {
+          "nombre": "Patacones com hogao",
+          "descripcion": "Banana-da-terra verde frita duas vezes, com molho de tomate e cebola e guacamole."
+        },
+        "ceviche": {
+          "nombre": "Ceviche de camarão",
+          "descripcion": "Camarão no limão com cebola roxa, coentro, molho rosé e bolachas."
+        },
+        "arepa_choclo": {
+          "nombre": "Arepa de milho verde com queijo",
+          "descripcion": "Arepa doce de milho verde com queijo fresco derretido e manteiga."
+        },
+        "ejecutivo": {
+          "nombre": "Prato do dia",
+          "descripcion": "Sopa do dia, prato principal com arroz, salada e acompanhamentos, suco natural."
+        },
+        "sancocho": {
+          "nombre": "Sancocho de galinha",
+          "descripcion": "Caldo de galinha caipira com mandioca, banana, milho e batata; arroz e abacate à parte."
+        },
+        "posta": {
+          "nombre": "Posta negra cartagenera",
+          "descripcion": "Carne bovina em molho doce de rapadura e cola, com arroz de coco e banana frita."
+        },
+        "mojarra": {
+          "nombre": "Mojarra frita",
+          "descripcion": "Tilápia inteira frita com patacones, arroz de coco e salada."
+        },
+        "cazuela": {
+          "nombre": "Caçarola de frutos do mar",
+          "descripcion": "Camarão, lula, polvo e peixe em molho cremoso de coco; com arroz e patacón."
+        },
+        "lulo": {
+          "nombre": "Suco de lulo",
+          "descripcion": "Lulo natural, com água ou leite."
+        },
+        "cafe": {
+          "nombre": "Café de origem",
+          "descripcion": "Café colombiano de origem, coado ou espresso."
+        },
+        "aguapanela": {
+          "nombre": "Água de rapadura com limão",
+          "descripcion": "Bebida de rapadura, gelada com limão ou quente com queijo."
+        },
+        "mojito": {
+          "nombre": "Mojito da casa",
+          "descripcion": "Rum branco, hortelã, limão e soda."
+        },
+        "margarita": {
+          "nombre": "Margarita de maracujá",
+          "descripcion": "Tequila, maracujá fresco e limão, borda de sal."
+        },
+        "cerveza": {
+          "nombre": "Cerveja nacional",
+          "descripcion": "Cerveja colombiana bem gelada."
+        },
+        "tres_leches": {
+          "nombre": "Bolo três leites",
+          "descripcion": "Pão de ló banhado em três leites, com merengue e canela."
+        },
+        "obleas": {
+          "nombre": "Obleas com doce de leite",
+          "descripcion": "Wafers crocantes com doce de leite, queijo e geleia de amora."
         }
       },
       "frases": {
@@ -272,7 +808,12 @@
       "grupos": {
         "Platos fuertes": "Hauptgerichte",
         "Bebidas": "Getränke",
-        "Postre del día": "Dessert des Tages"
+        "Postre del día": "Dessert des Tages",
+        "Desayunos": "Frühstück",
+        "Entradas": "Vorspeisen",
+        "Almuerzo ejecutivo": "Mittagsmenü",
+        "Cócteles": "Cocktails & Bier",
+        "Postres": "Desserts"
       },
       "menu": {
         "bandeja": {
@@ -294,6 +835,94 @@
         "torta": {
           "nombre": "Schokoladentorte",
           "descripcion": "Saftig, in Schichten, mit Schokoladencreme und Kakao. Heute im Angebot."
+        },
+        "calentado": {
+          "nombre": "Calentado Paisa",
+          "descripcion": "Aufgewärmte Bohnen und Reis mit Spiegelei, Arepa, Chorizo und Avocado."
+        },
+        "pericos": {
+          "nombre": "Rührei Pericos mit Arepa",
+          "descripcion": "Rührei mit Tomate und Lauchzwiebel, Arepa mit Butter und Käse."
+        },
+        "changua": {
+          "nombre": "Changua (Milch-Ei-Suppe)",
+          "descripcion": "Milchbrühe mit pochiertem Ei, Koriander, Lauchzwiebel und Toast."
+        },
+        "arepa_huevo": {
+          "nombre": "Arepa mit Ei",
+          "descripcion": "Frittierte Mais-Arepa mit ganzem Ei gefüllt; mit karibischer Sauerrahmcreme."
+        },
+        "tamal": {
+          "nombre": "Tamal aus Tolima",
+          "descripcion": "Maisteig mit Schwein, Huhn, Ei, Erbsen und Karotte, im Bananenblatt gegart."
+        },
+        "empanadas": {
+          "nombre": "Empanadas (3)",
+          "descripcion": "Mais-Empanadas mit Kartoffel und Rind, mit hausgemachtem Ají."
+        },
+        "patacones": {
+          "nombre": "Patacones mit Hogao",
+          "descripcion": "Zweimal frittierte grüne Kochbanane mit Tomaten-Zwiebel-Sauce und Guacamole."
+        },
+        "ceviche": {
+          "nombre": "Garnelen-Ceviche",
+          "descripcion": "Garnelen in Limette mit roter Zwiebel, Koriander, rosa Sauce und Crackern."
+        },
+        "arepa_choclo": {
+          "nombre": "Süße Mais-Arepa mit Käse",
+          "descripcion": "Süße Arepa aus jungem Mais mit geschmolzenem Frischkäse und Butter."
+        },
+        "ejecutivo": {
+          "nombre": "Tagesmenü",
+          "descripcion": "Tagessuppe, Hauptgericht mit Reis, Salat und Beilagen, frischer Saft."
+        },
+        "sancocho": {
+          "nombre": "Hühner-Sancocho",
+          "descripcion": "Brühe vom Landhuhn mit Yuca, Kochbanane, Mais und Kartoffel; Reis und Avocado."
+        },
+        "posta": {
+          "nombre": "Posta Negra aus Cartagena",
+          "descripcion": "Rind in süßer Panela-Cola-Sauce, mit Kokosreis und gebratener Kochbanane."
+        },
+        "mojarra": {
+          "nombre": "Frittierte Mojarra",
+          "descripcion": "Ganze frittierte Tilapia mit Patacones, Kokosreis und Salat."
+        },
+        "cazuela": {
+          "nombre": "Meeresfrüchte-Kasserolle",
+          "descripcion": "Garnelen, Tintenfisch, Oktopus und Fisch in cremiger Kokossauce; mit Reis und Patacón."
+        },
+        "lulo": {
+          "nombre": "Lulo-Saft",
+          "descripcion": "Frische Lulo, mit Wasser oder Milch."
+        },
+        "cafe": {
+          "nombre": "Kaffee aus Einzelherkunft",
+          "descripcion": "Kolumbianischer Spezialitätenkaffee, Filter oder Espresso."
+        },
+        "aguapanela": {
+          "nombre": "Aguapanela mit Limette",
+          "descripcion": "Rohrzucker-Getränk, kalt mit Limette oder warm mit Käse."
+        },
+        "mojito": {
+          "nombre": "Mojito des Hauses",
+          "descripcion": "Weißer Rum, Minze, Limette und Soda."
+        },
+        "margarita": {
+          "nombre": "Maracuja-Margarita",
+          "descripcion": "Tequila, frische Maracuja und Limette, Salzrand."
+        },
+        "cerveza": {
+          "nombre": "Einheimisches Bier",
+          "descripcion": "Eiskaltes kolumbianisches Bier."
+        },
+        "tres_leches": {
+          "nombre": "Tres-Leches-Kuchen",
+          "descripcion": "Biskuit getränkt in drei Milchsorten, mit Baiser und Zimt."
+        },
+        "obleas": {
+          "nombre": "Obleas mit Arequipe",
+          "descripcion": "Knusprige Waffeln mit Dulce de Leche, Käse und Brombeermarmelade."
         }
       },
       "frases": {
@@ -316,7 +945,12 @@
       "grupos": {
         "Platos fuertes": "Основные блюда",
         "Bebidas": "Напитки",
-        "Postre del día": "Десерт дня"
+        "Postre del día": "Десерт дня",
+        "Desayunos": "Завтраки",
+        "Entradas": "Закуски",
+        "Almuerzo ejecutivo": "Бизнес-ланч",
+        "Cócteles": "Коктейли и пиво",
+        "Postres": "Десерты"
       },
       "menu": {
         "bandeja": {
@@ -338,6 +972,94 @@
         "torta": {
           "nombre": "Шоколадный торт",
           "descripcion": "Нежный, многослойный, с шоколадным кремом и какао. Сегодня по акции."
+        },
+        "calentado": {
+          "nombre": "Калентадо паиса",
+          "descripcion": "Разогретые фасоль и рис с яичницей, арепой, чоризо и авокадо."
+        },
+        "pericos": {
+          "nombre": "Яичница-болтунья с арепой",
+          "descripcion": "Яйца с томатом и зелёным луком, арепа с маслом и сыром."
+        },
+        "changua": {
+          "nombre": "Чангуа (молочный суп с яйцом)",
+          "descripcion": "Молочный бульон с яйцом-пашот, кинзой, луком и тостами."
+        },
+        "arepa_huevo": {
+          "nombre": "Арепа с яйцом",
+          "descripcion": "Жареная кукурузная арепа с целым яйцом внутри; со сметаной."
+        },
+        "tamal": {
+          "nombre": "Тамаль по-толимски",
+          "descripcion": "Кукурузное тесто со свининой, курицей, яйцом и овощами в банановом листе."
+        },
+        "empanadas": {
+          "nombre": "Эмпанадас (3 шт.)",
+          "descripcion": "Кукурузные пирожки с картофелем и говядиной, с соусом ахи."
+        },
+        "patacones": {
+          "nombre": "Патаконес с огао",
+          "descripcion": "Дважды жареный зелёный плантан с соусом из томатов и лука и гуакамоле."
+        },
+        "ceviche": {
+          "nombre": "Севиче из креветок",
+          "descripcion": "Креветки в лайме с красным луком, кинзой, розовым соусом и крекерами."
+        },
+        "arepa_choclo": {
+          "nombre": "Сладкая кукурузная арепа с сыром",
+          "descripcion": "Арепа из молодой кукурузы с расплавленным сыром и маслом."
+        },
+        "ejecutivo": {
+          "nombre": "Обед дня",
+          "descripcion": "Суп дня, горячее с рисом, салатом и гарниром, свежий сок."
+        },
+        "sancocho": {
+          "nombre": "Санкочо из курицы",
+          "descripcion": "Бульон из домашней курицы с юккой, плантаном, кукурузой и картофелем; рис и авокадо."
+        },
+        "posta": {
+          "nombre": "Поста негра по-картахенски",
+          "descripcion": "Говядина в сладком соусе из панелы и колы, с кокосовым рисом и жареным плантаном."
+        },
+        "mojarra": {
+          "nombre": "Жареная мохарра",
+          "descripcion": "Целая жареная тилапия с патаконес, кокосовым рисом и салатом."
+        },
+        "cazuela": {
+          "nombre": "Касуэла из морепродуктов",
+          "descripcion": "Креветки, кальмар, осьминог и рыба в сливочном кокосовом соусе; рис и патакон."
+        },
+        "lulo": {
+          "nombre": "Сок из лулу",
+          "descripcion": "Свежий лулу, на воде или на молоке."
+        },
+        "cafe": {
+          "nombre": "Кофе моносорт",
+          "descripcion": "Колумбийский кофе одного происхождения, фильтр или эспрессо."
+        },
+        "aguapanela": {
+          "nombre": "Агуапанела с лаймом",
+          "descripcion": "Напиток из тростникового сахара, холодный с лаймом или горячий с сыром."
+        },
+        "mojito": {
+          "nombre": "Фирменный мохито",
+          "descripcion": "Белый ром, мята, лайм и содовая."
+        },
+        "margarita": {
+          "nombre": "Маргарита с маракуйей",
+          "descripcion": "Текила, свежая маракуйя и лайм, солёный край."
+        },
+        "cerveza": {
+          "nombre": "Местное пиво",
+          "descripcion": "Холодное колумбийское пиво."
+        },
+        "tres_leches": {
+          "nombre": "Торт «Три молока»",
+          "descripcion": "Бисквит, пропитанный тремя видами молока, с безе и корицей."
+        },
+        "obleas": {
+          "nombre": "Облеас с арекипе",
+          "descripcion": "Хрустящие вафли с варёной сгущёнкой, сыром и ежевичным джемом."
         }
       },
       "frases": {
@@ -360,7 +1082,12 @@
       "grupos": {
         "Platos fuertes": "メイン料理",
         "Bebidas": "ドリンク",
-        "Postre del día": "本日のデザート"
+        "Postre del día": "本日のデザート",
+        "Desayunos": "朝食",
+        "Entradas": "前菜",
+        "Almuerzo ejecutivo": "日替わりランチ",
+        "Cócteles": "カクテル・ビール",
+        "Postres": "デザート"
       },
       "menu": {
         "bandeja": {
@@ -382,6 +1109,94 @@
         "torta": {
           "nombre": "チョコレートケーキ",
           "descripcion": "しっとりした層にチョコレートクリームとココア。本日の特別価格。"
+        },
+        "calentado": {
+          "nombre": "カレンタード・パイサ",
+          "descripcion": "温め直した豆とご飯に目玉焼き、アレパ、チョリソ、アボカド。"
+        },
+        "pericos": {
+          "nombre": "ペリコス（スクランブルエッグ）とアレパ",
+          "descripcion": "トマトとねぎのスクランブルエッグ、バターとチーズのアレパ。"
+        },
+        "changua": {
+          "nombre": "チャングア（牛乳と卵のスープ）",
+          "descripcion": "牛乳のスープにポーチドエッグ、パクチー、ねぎ、トースト。"
+        },
+        "arepa_huevo": {
+          "nombre": "卵入りアレパ",
+          "descripcion": "卵をまるごと包んで揚げたトウモロコシのアレパ、サワークリーム添え。"
+        },
+        "tamal": {
+          "nombre": "トリマ風タマル",
+          "descripcion": "豚肉・鶏肉・卵・豆・にんじん入りのトウモロコシ生地をバナナの葉で蒸したもの。"
+        },
+        "empanadas": {
+          "nombre": "エンパナーダ（3個）",
+          "descripcion": "じゃがいもと牛肉入りのトウモロコシ揚げパイ、自家製アヒソース付き。"
+        },
+        "patacones": {
+          "nombre": "パタコネスとオガオ",
+          "descripcion": "青バナナを2度揚げ、トマトと玉ねぎのソースとワカモレ添え。"
+        },
+        "ceviche": {
+          "nombre": "エビのセビーチェ",
+          "descripcion": "ライムでしめたエビ、紫玉ねぎ、パクチー、オーロラソース、クラッカー付き。"
+        },
+        "arepa_choclo": {
+          "nombre": "チョクロ（甘いトウモロコシ）のアレパ",
+          "descripcion": "甘いトウモロコシのアレパにとろけるチーズとバター。"
+        },
+        "ejecutivo": {
+          "nombre": "日替わりランチ",
+          "descripcion": "本日のスープ、ご飯・サラダ・付け合わせのメイン、生ジュース。"
+        },
+        "sancocho": {
+          "nombre": "鶏のサンコーチョ",
+          "descripcion": "地鶏のスープにユカ芋、バナナ、トウモロコシ、じゃがいも。ご飯とアボカド付き。"
+        },
+        "posta": {
+          "nombre": "カルタヘナ風ポスタ・ネグラ",
+          "descripcion": "パネラとコーラの甘いソースで煮込んだ牛肉、ココナッツライスと揚げバナナ添え。"
+        },
+        "mojarra": {
+          "nombre": "モハラのフライ",
+          "descripcion": "ティラピアの丸揚げ、パタコネス、ココナッツライス、サラダ。"
+        },
+        "cazuela": {
+          "nombre": "シーフードのカスエラ",
+          "descripcion": "エビ・イカ・タコ・魚のクリーミーなココナッツ煮込み、ご飯とパタコン付き。"
+        },
+        "lulo": {
+          "nombre": "ルロジュース",
+          "descripcion": "生のルロ、水割りまたはミルク割り。"
+        },
+        "cafe": {
+          "nombre": "シングルオリジンコーヒー",
+          "descripcion": "コロンビアのシングルオリジン、ドリップまたはエスプレッソ。"
+        },
+        "aguapanela": {
+          "nombre": "アグアパネラ（ライム）",
+          "descripcion": "黒糖の飲み物。冷たくライムで、または温かくチーズと。"
+        },
+        "mojito": {
+          "nombre": "自家製モヒート",
+          "descripcion": "ホワイトラム、ミント、ライム、ソーダ。"
+        },
+        "margarita": {
+          "nombre": "パッションフルーツのマルガリータ",
+          "descripcion": "テキーラ、生パッションフルーツ、ライム、塩のリム。"
+        },
+        "cerveza": {
+          "nombre": "コロンビアビール",
+          "descripcion": "キンキンに冷えたコロンビアのビール。"
+        },
+        "tres_leches": {
+          "nombre": "トレス・レチェス",
+          "descripcion": "3種のミルクに浸したスポンジケーキ、メレンゲとシナモン。"
+        },
+        "obleas": {
+          "nombre": "オブレアス（アレキペ）",
+          "descripcion": "薄焼きウエハースにミルクジャム、チーズ、ブラックベリージャム。"
         }
       },
       "frases": {
@@ -399,5 +1214,22 @@
       },
       "restaurante": "あなたのレストラン"
     }
-  }
+  },
+  "horarios": {
+    "Desayunos": "06:00-11:30",
+    "Almuerzo ejecutivo": "11:30-15:30",
+    "Platos fuertes": "11:30-22:30",
+    "Cócteles": "12:00-23:59"
+  },
+  "promos": [
+    {
+      "id": "happy",
+      "nombre": "Happy hour: cócteles a mitad de precio",
+      "horario": "17:00-19:00",
+      "precios": {
+        "mojito": 13000,
+        "margarita": 13000
+      }
+    }
+  ]
 }

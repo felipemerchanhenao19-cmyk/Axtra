@@ -65,6 +65,8 @@ def conn() -> sqlite3.Connection:
                                                 mesa TEXT, pedido INTEGER, estrellas INTEGER, comentario TEXT DEFAULT '',
                                                 creada REAL);
             CREATE INDEX IF NOT EXISTS resenas_rest ON resenas (restaurante, creada);
+            CREATE TABLE IF NOT EXISTS carta_estado (restaurante TEXT, plato TEXT, agotado REAL DEFAULT 0, descripcion TEXT DEFAULT '',
+                                                     precio REAL, actualizado REAL, PRIMARY KEY (restaurante, plato));
         """)
     return _conn
 
@@ -248,12 +250,34 @@ def pedido(rid: str, pid: int):
     return _pedido_dict(f) if f else None
 
 
+def carta_estado(rid: str) -> dict:
+    return {f["plato"]: dict(f) for f in conn().execute("SELECT * FROM carta_estado WHERE restaurante=?", (rid,))}
+
+
+def guardar_carta_estado(rid: str, pid: str, agotado: bool | None = None, descripcion: str | None = None,
+                         precio: float | None = None, cuando: float | None = None):
+    """agotado guarda CUÁNDO se marcó (0 = hay): así «se acabó» vale solo por ese día. actualizado = último cambio del menú del día."""
+    cuando = cuando or time.time()
+    actual = carta_estado(rid).get(pid) or {}
+    marca = actual.get("agotado") or 0
+    if agotado is not None:
+        marca = cuando if agotado else 0
+    cambia_menu = descripcion is not None or precio is not None
+    _ejecutar("INSERT INTO carta_estado (restaurante, plato, agotado, descripcion, precio, actualizado) VALUES (?,?,?,?,?,?) "
+              "ON CONFLICT(restaurante, plato) DO UPDATE SET agotado=excluded.agotado, descripcion=excluded.descripcion, "
+              "precio=excluded.precio, actualizado=excluded.actualizado",
+              (rid, pid, marca, descripcion if descripcion is not None else actual.get("descripcion", ""),
+               precio if precio is not None else actual.get("precio"),
+               cuando if cambia_menu else (actual.get("actualizado") or 0)))
+
+
 def borrar_demo(rid: str, segundos: float):
     """Los restaurantes de demostración se limpian solos: pedidos, llamadas y calificaciones de hace más de N segundos."""
     limite = time.time() - segundos
     _ejecutar("DELETE FROM pedidos WHERE restaurante=? AND creado<?", (rid, limite))
     _ejecutar("DELETE FROM llamadas WHERE restaurante=? AND creada<?", (rid, limite))
     _ejecutar("DELETE FROM resenas WHERE restaurante=? AND creada<?", (rid, limite))
+    _ejecutar("DELETE FROM carta_estado WHERE restaurante=? AND MAX(agotado, IFNULL(actualizado, 0))<?", (rid, limite))
 
 
 def historial_dias(rid: str, dias: int = 120) -> list:

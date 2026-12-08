@@ -147,6 +147,27 @@ details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px
 .bloque { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
 .bloque h3 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
 
+/* carta de hoy */
+.carta-caja { display: grid; gap: 16px; }
+@media (min-width: 900px) { .carta-caja { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+.fila-plato { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.fila-plato:last-child { border-bottom: 0; }
+.fila-plato b { display: block; font-weight: 700; }
+.fila-plato small { color: var(--suave); font-size: 12.5px; }
+.fila-plato.agotado b { text-decoration: line-through; opacity: .6; }
+.chip-estado { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+.chip-estado.si { background: rgba(67,211,158,.16); color: var(--verde); } .chip-estado.no { background: rgba(255,138,128,.16); color: var(--rojo); }
+.chip-estado.hora { background: rgba(147,164,187,.16); color: var(--suave); } .chip-estado.promo { background: rgba(255,93,143,.18); color: #ff9dbb; }
+.boton-acabo { border: 1px solid var(--rojo); color: var(--rojo); font-weight: 700; padding: 8px 14px; white-space: nowrap; }
+.boton-acabo.volvio { border-color: var(--verde); color: var(--verde); }
+.menu-dia { display: grid; gap: 8px; }
+.menu-dia label { font-size: 13px; color: var(--suave); display: grid; gap: 4px; }
+.menu-dia textarea, .menu-dia input { width: 100%; background: var(--fondo); border: 1px solid var(--linea); color: var(--tinta); border-radius: 12px; padding: 10px; font: inherit; }
+.menu-dia textarea { min-height: 76px; resize: vertical; }
+.menu-dia .guardar { background: var(--hielo); color: #04121c; font-weight: 800; padding: 12px; }
+.promo-linea { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--linea); } .promo-linea:last-child { border-bottom: 0; }
+.promo-linea small { color: var(--suave); }
+
 /* PIN */
 .login { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 14px; text-align: center; padding: 0 16px; }
 .login h1 { font: 400 40px/1 var(--f-titulo); }
@@ -171,7 +192,7 @@ details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px
     <div class="controles">
       <span class="en-vivo" id="en-vivo">En vivo</span>
       <div class="vistas" role="group" aria-label="Vista">
-        <button aria-pressed="true" data-vista="caja">Caja</button><button aria-pressed="false" data-vista="cocina">Cocina</button><button aria-pressed="false" data-vista="historial">Historial</button>
+        <button aria-pressed="true" data-vista="caja">Caja</button><button aria-pressed="false" data-vista="cocina">Cocina</button><button aria-pressed="false" data-vista="carta">Carta</button><button aria-pressed="false" data-vista="historial">Historial</button>
       </div>
       <button class="sonido apagado" id="sonido">🔕 Activar avisos</button>
     </div>
@@ -205,6 +226,14 @@ details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px
     <div class="historial">
       <div class="dias" id="dias" aria-label="Días con ventas"></div>
       <div class="columna" id="dia"></div>
+    </div>
+  </section>
+
+  <section id="vista-carta" hidden>
+    <div class="titulo-seccion" style="margin-bottom:12px"><h2>Carta de hoy</h2><span>toque «Se acabó» y el orbe deja de ofrecerlo; mañana a las 4 a. m. vuelve solo</span></div>
+    <div class="carta-caja">
+      <div class="columna" id="carta-platos"></div>
+      <div class="columna" id="carta-lado"></div>
     </div>
   </section>
 
@@ -357,7 +386,11 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.vista) { vista = b.dataset.vista; document.querySelectorAll("[data-vista]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     $("#vista-caja").hidden = vista !== "caja"; $("#vista-cocina").hidden = vista !== "cocina"; $("#vista-historial").hidden = vista !== "historial";
-    $("#cifras").hidden = vista === "historial"; if (vista === "historial") verHistorial(); return; }
+    $("#vista-carta").hidden = vista !== "carta";
+    $("#cifras").hidden = vista === "historial" || vista === "carta"; if (vista === "historial") verHistorial(); if (vista === "carta") verCarta(); return; }
+  if (b.dataset.acabo) return cambiarCarta(b, b.dataset.acabo, { agotado: b.dataset.valor === "1" });
+  if (b.id === "guardar-dia") return cambiarCarta(b, b.dataset.plato, { descripcion: $("#dia-desc").value.trim(),
+    ...($("#dia-precio").value ? { precio: Math.round(+$("#dia-precio").value) } : {}) }, "Menú del día guardado: el orbe ya lo sabe.");
   if (b.dataset.dia) return verHistorial(b.dataset.dia);
   if (b.dataset.mesa) return abrirMesa(b.dataset.mesa);
   if (b.id === "cerrar-hoja") return cerrarHoja();
@@ -401,6 +434,43 @@ async function verHistorial(dia = "") {
         <td>${p.items.map((i) => `${i.cantidad} × ${esc(i.nombre)}`).join(", ")}</td>
         <td>${PAGOS_H[p.cobro || (p.entrega && p.entrega.pago) || "sin_cobrar"] || esc(p.cobro)}</td><td class="num">${plata(p.total)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
+}
+
+/* ---------- Carta de hoy: agotados, horarios, promociones y menú del día ---------- */
+async function cambiarCarta(b, plato, cambio, ok) {
+  b.disabled = true;
+  try { pintarCarta(await api(`/v1/caja/${encodeURIComponent(R)}/carta/${encodeURIComponent(plato)}`, cambio)); if (ok) aviso(ok); }
+  catch (e) { aviso(e.message); b.disabled = false; }
+}
+async function verCarta() {
+  try { pintarCarta(await api(`/v1/caja/${encodeURIComponent(R)}/carta`)); } catch (e) { aviso(e.message); }
+}
+function pintarCarta(c) {
+  let html = "", grupo = null;
+  for (const p of c.platos) {
+    if ((p.grupo || "") !== grupo) { if (grupo !== null) html += `</div>`; grupo = p.grupo || "";
+      html += `<div class="bloque"><h3>${esc(grupo || "Carta")}${c.horarios[grupo] ? ` · ${esc(c.horarios[grupo])}` : ""}</h3>`; }
+    const agotado = p.no_disponible === "agotado";
+    const chip = agotado ? `<span class="chip-estado no">Agotado hoy</span>`
+      : p.no_disponible === "horario" ? `<span class="chip-estado hora">Fuera de horario</span>`
+      : p.promo ? `<span class="chip-estado promo">En promoción</span>` : `<span class="chip-estado si">Disponible</span>`;
+    html += `<div class="fila-plato ${agotado ? "agotado" : ""}"><div><b>${esc(p.nombre)}${chip}</b>
+      <small>${p.antes ? `<s>${plata(p.antes)}</s> ` : ""}${plata(p.precio)}${p.horario_texto ? ` · se sirve ${esc(p.horario_texto)}` : ""}</small></div>
+      <button class="boton-acabo ${agotado ? "volvio" : ""}" data-acabo="${esc(p.id)}" data-valor="${agotado ? 0 : 1}">${agotado ? "Volvió a haber" : "Se acabó"}</button></div>`;
+  }
+  if (grupo !== null) html += `</div>`;
+  $("#carta-platos").innerHTML = html || `<p class="vacio">Este restaurante no tiene carta cargada.</p>`;
+  const dia = c.platos.find((p) => p.del_dia);
+  const fmt = (h) => h.split(",").map((x) => x.trim()).join(" y ");
+  $("#carta-lado").innerHTML = `
+    <div class="bloque"><h3>Ahora · ${esc(c.hora_local || "")} (hora de Colombia)</h3>
+      ${c.promos.length ? c.promos.map((p) => `<div class="promo-linea"><b>${esc(p.nombre)}${c.promos_activas.includes(p.nombre) ? `<span class="chip-estado promo">Activa</span>` : ""}</b>
+        <small>${esc(fmt(p.horario || ""))} · el precio baja solo y el orbe la ofrece</small></div>`).join("") : `<p class="vacio">Sin promociones por hora.</p>`}</div>
+    ${dia ? `<div class="bloque menu-dia"><h3>Menú del día</h3>
+      <label>Qué trae hoy<textarea id="dia-desc" maxlength="300">${esc(dia.descripcion || "")}</textarea></label>
+      <label>Precio (opcional)<input id="dia-precio" type="number" inputmode="numeric" min="0" step="500" placeholder="${dia.precio}"></label>
+      <button class="guardar" id="guardar-dia" data-plato="${esc(dia.id)}">Guardar menú del día</button>
+      <small style="color:var(--suave)">Lo ven los clientes en la carta y el orbe lo explica cuando le preguntan.</small></div>` : ""}`;
 }
 
 /* ---------- PIN (los restaurantes reales; el demo entra directo) ---------- */

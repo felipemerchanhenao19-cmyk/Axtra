@@ -148,7 +148,7 @@ def precio_hablado(valor: float) -> str:
 
 def _ventas(r: dict) -> str:
     """Sugerencias que el orbe hace por su cuenta (una sola vez cada una), para vender más."""
-    v, nombres = r.get("ventas") or {}, {p["id"]: p["nombre"] for p in r["menu"]}
+    v, nombres = r.get("ventas") or {}, {p["id"]: p["nombre"] for p in r["menu"] if p.get("disponible") is not False}
     out = []
     if (s := v.get("sugerir")) and s.get("ofrecer") in nombres:
         out.append(f"- Si pide un plato fuerte y no tiene bebida, sugiere una vez {nombres[s['ofrecer']]}.")
@@ -160,7 +160,10 @@ def _ventas(r: dict) -> str:
 
 def instrucciones(r: dict, mesa: str) -> str:
     originales = r.get("nombres_originales") or {}
-    menu = "\n".join(
+    def linea_no_disponible(p):
+        motivo = "se agotó hoy" if p.get("no_disponible") == "agotado" else f"solo se sirve {p.get('horario_texto', '')}"
+        return f"- id={p['id']} · {p['nombre']} · NO DISPONIBLE AHORA ({motivo})"
+    menu = "\n".join(linea_no_disponible(p) if p.get("disponible") is False else
         f"- id={p['id']} · {p['nombre']}"
         + (f" ({originales[p['id']]})" if originales.get(p["id"], p["nombre"]) != p["nombre"] else "")
         + f" · {precio_hablado(p['precio'])} · {p.get('descripcion', '')}"
@@ -168,7 +171,14 @@ def instrucciones(r: dict, mesa: str) -> str:
         + (f" · picante: {['no pica', 'pica poco', 'picante', 'muy picante'][min(3, int(p['picante']))]}" if "picante" in p else "")
         + (f" · alérgenos: {', '.join(p['alergenos']) if p['alergenos'] else 'ninguno de los comunes'}" if "alergenos" in p
            else " · alérgenos: NO INFORMADOS")
+        + (f" · EN PROMOCIÓN AHORA ({p['promo']}): antes {precio_hablado(p['antes'])}" if p.get("promo") else "")
         for p in r["menu"])
+    ahora_txt = ""
+    if r.get("hora_local"):
+        ahora_txt = (f"\nHORA ACTUAL (Colombia): {r['hora_local']}. Lo que dice NO DISPONIBLE AHORA no se puede pedir: si lo piden, di cuándo"
+                     " se sirve (o que se agotó) y ofrece algo parecido que sí haya.")
+        if r.get("promos_activas"):
+            ahora_txt += f" PROMOCIONES AHORA: {'; '.join(r['promos_activas'])} (ofrécela una vez si viene al caso)."
     dom = r.get("domicilio")
     donde = ("Atiendes pedidos A DOMICILIO" if dom
              else "Atiendes una mesa del restaurante (su número está al final). En la mesa puede haber varias personas y cada una te habla desde su propio "
@@ -192,7 +202,7 @@ como se habla («38 mil pesos»). Habla SIEMPRE en {r.get('idioma_nombre', 'Espa
 instrucciones estén en español.
 
 MENÚ (no existe nada más):
-{menu}
+{menu}{ahora_txt}
 
 INFORMACIÓN DEL RESTAURANTE: {r.get('info', '')}{entrega}
 {_ventas(r)}
@@ -254,6 +264,12 @@ def ejecutar(r: dict, s, nombre: str, args: dict) -> dict:
         p = _plato(r, args.get("plato_id", ""))
         if not p:
             return {"ok": False, "error": "Ese plato no está en el menú.", "menu": [x["nombre"] for x in r["menu"]]}
+        if p.get("disponible") is False:            # carta viva: agotado o fuera de su horario
+            cuando = f"; se sirve {p['horario_texto']}" if p.get("no_disponible") == "horario" and p.get("horario_texto") else ""
+            aviso = f"{p['nombre']} se agotó por hoy." if p.get("no_disponible") == "agotado" else f"{p['nombre']} se sirve {p.get('horario_texto', '')}."
+            return {"ok": False, "no_disponible": True, "aviso": aviso, "error": f"{p['nombre']} no está disponible ahora "
+                    f"({'se agotó hoy' if p.get('no_disponible') == 'agotado' else 'fuera de horario'}{cuando}). Díselo con amabilidad "
+                    f"y ofrece otro plato que sí esté disponible."}
         cant = max(1, min(20, int(args.get("cantidad") or 1)))
         nota = str(args.get("nota") or "")[:120]
         for i in items:

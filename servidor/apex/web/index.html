@@ -10,6 +10,7 @@
 <script src="/web/apex-voz.js?v=14"></script>
 <script src="/web/orbe-saturno.js?v=2"></script>
 <script src="/web/resena.js?v=1"></script>
+<script src="/web/carta-viva.js?v=1"></script>
 <script src="/web/qrcode.js?v=2"></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js"></script>
 <style>
@@ -417,13 +418,15 @@ const PRECIO = (id) => menu.menu.find((p) => p.id === id)?.precio || 0;
 function tarjeta(p) {
   const n = pedido[p.id] || 0;
   const precio = p.antes ? `<span class="precio"><s>${plata(p.antes)}</s>${plata(p.precio)}</span>` : `<span class="precio">${plata(p.precio)}</span>`;
-  const ctrl = n ? `<div class="contador"><button data-menos="${p.id}" aria-label="−1">−</button><b>${n}</b><button class="mas" data-mas="${p.id}" aria-label="+1">+</button></div>`
+  const cv = CartaViva.estado(p, IDIOMA, T().locale);            // agotado hoy, fuera de horario o en promoción
+  const ctrl = cv.aviso && !n ? cv.aviso
+             : n ? `<div class="contador"><button data-menos="${p.id}" aria-label="−1">−</button><b>${n}</b>${cv.aviso ? "" : `<button class="mas" data-mas="${p.id}" aria-label="+1">+</button>`}</div>`
                  : `<button class="pedir" data-mas="${p.id}">${T().pedir}</button>`;
   const foto = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" data-respaldo="${p.id}" loading="lazy" style="width:100%;height:100%;object-fit:${p.foto_completa ? "contain" : "cover"};border-radius:16px">`
-                     : (DIBUJO[p.id] || PLATO_GENERICO);
+                     : (DIBUJO[p.id] || CartaViva.dibujo(p));
   const tres = p.modelo3d ? `<button class="boton-3d" data-3d="${p.id}">${T().ver3d}</button>` : "";
-  return `<article class="plato ${n ? "elegido" : ""}"><div class="foto">${foto}</div>
-    <div class="info">${p.oferta ? `<span class="oferta-tag">${T().oferta_tag}</span>` : ""}<h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p><div class="pie-plato">${precio}${tres}${ctrl}</div></div></article>`;
+  return `<article class="plato ${n ? "elegido" : ""} ${cv.clase}"><div class="foto">${foto}</div>
+    <div class="info">${cv.etiqueta || (p.oferta ? `<span class="oferta-tag">${T().oferta_tag}</span>` : "")}<h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p><div class="pie-plato">${precio}${tres}${ctrl}</div></div></article>`;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function pintar() {
@@ -432,14 +435,20 @@ function pintar() {
   $("#carta").innerHTML = html;
   // Si una foto no carga, queda el dibujo del plato
   $("#carta").querySelectorAll("img[data-respaldo]").forEach((img) => img.addEventListener("error", () => {
-    img.outerHTML = DIBUJO[img.dataset.respaldo] || PLATO_GENERICO; }, { once: true }));
+    img.outerHTML = DIBUJO[img.dataset.respaldo] || CartaViva.dibujo(menu.menu.find((x) => x.id === img.dataset.respaldo) || {}); }, { once: true }));
   const cant = Object.values(pedido).reduce((a, b) => a + b, 0);
   $("#cuantos").textContent = cant; $("#total-barra").textContent = plata(total()); $("#ver-pedido").disabled = !cant;
 }
 const total = () => Object.entries(pedido).reduce((s, [id, n]) => s + PRECIO(id) * n, 0);
+/* Carta viva: cada 3 minutos (y si un plato ya no se puede pedir) se pone al día sola: agotados, horarios y promociones. */
+async function refrescarCarta() {
+  try { const m = await (await fetch(`${API}/v1/menu/${encodeURIComponent(R)}?idioma=${IDIOMA}`)).json(); if (m && m.menu) { menu = m; pintar(); } } catch {}
+}
+setInterval(() => { if (menu && document.visibilityState === "visible") refrescarCarta(); }, 180000);
 async function pedir(id) {
   pedido[id] = (pedido[id] || 0) + 1; pintar(); if ($(".hoja")) abrirPedido(hojaOferta);      // se ve al instante
   const r = await orbe.pedirPlato(id);
+  if (!r.pedido) { orbe.verPedido(); refrescarCarta(); return; }      // se agotó o ya no es su horario: la carta se pone al día
   if (r.sugerir) { const sug = menu.menu.find((p) => p.id === r.sugerir);
     decir(r.texto, [[T().si_agregar, () => pedir(r.sugerir)], [T().no_gracias, () => decir(T().listo_ver), "no"]]); }
 }

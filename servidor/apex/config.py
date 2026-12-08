@@ -72,7 +72,8 @@ def localizar(r: dict, idioma: str) -> dict:
     t = (r.get("idiomas") or {}).get(idioma or base)
     if not t:
         return {**r, "idioma": base, "idioma_base": base, "idioma_nombre": "Español", "nombres_originales": {p["id"]: p["nombre"] for p in r["menu"]}}
-    menu = [{**p, **(t.get("menu") or {}).get(p["id"], {}),
+    menu = [{**p, **{k: v for k, v in ((t.get("menu") or {}).get(p["id"]) or {}).items()
+                      if not (k == "descripcion" and p.get("del_dia_editado"))},      # el menú del día escrito hoy en la caja manda
              "grupo": (t.get("grupos") or {}).get(p.get("grupo"), p.get("grupo"))} for p in r["menu"]]
     return {**r, "idioma": idioma or base, "idioma_base": base, "idioma_nombre": t.get("nombre", idioma), "menu": menu,
             "nombre": t.get("restaurante", r["nombre"]),
