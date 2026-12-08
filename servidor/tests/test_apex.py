@@ -871,3 +871,12 @@ def test_la_demo_tiene_fotos_reales_con_credito(c):
             assert c.get(p["foto"]).status_code == 200
     assert m["creditos_fotos"] == "/creditos-fotos" and c.get("/creditos-fotos").status_code == 200
     assert c.get("/v1/menu/domicilios").json()["creditos_fotos"] == "/creditos-fotos"
+
+
+def test_la_demo_tiene_platos_en_3d(c):
+    m = c.get("/v1/menu/demo").json()["menu"]
+    en3d = [p for p in m if p.get("modelo3d")]
+    assert len(en3d) >= 16
+    for p in en3d:
+        g = c.get(p["modelo3d"])
+        assert g.status_code == 200 and g.content[:4] == b"glTF" and len(g.content) < 1_500_000, p["id"]

@@ -37,7 +37,8 @@
       ],
       "explicacion": "El desayuno de la abuela antioqueña: lo que sobró de la noche anterior, salteado y con huevo.",
       "picante": 0,
-      "foto": "/web/fotos/calentado.jpg"
+      "foto": "/web/fotos/calentado.jpg",
+      "modelo3d": "/web/modelos/calentado.glb"
     },
     {
       "id": "pericos",
@@ -66,7 +67,8 @@
       ],
       "explicacion": "Sopa caliente de leche con huevo, típica de los desayunos fríos de Bogotá.",
       "picante": 0,
-      "foto": "/web/fotos/changua.jpg"
+      "foto": "/web/fotos/changua.jpg",
+      "modelo3d": "/web/modelos/changua.glb"
     },
     {
       "id": "arepa_huevo",
@@ -93,7 +95,8 @@
       ],
       "foto": "/web/fotos/omelet.jpg",
       "explicacion": "Tortilla de huevo con verduras y salsa ranchera de tomate, suave.",
-      "picante": 1
+      "picante": 1,
+      "modelo3d": "/web/modelos/omelet.glb"
     },
     {
       "id": "tamal",
@@ -106,7 +109,8 @@
       ],
       "explicacion": "Se cocina envuelto en hoja de plátano; se come con chocolate caliente y pan.",
       "picante": 0,
-      "foto": "/web/fotos/tamal.jpg"
+      "foto": "/web/fotos/tamal.jpg",
+      "modelo3d": "/web/modelos/tamal.glb"
     },
     {
       "id": "empanadas",
@@ -142,7 +146,8 @@
       ],
       "explicacion": "Estilo cartagenero: camarones cocidos con limón y una salsa rosada, con galletas saladas.",
       "picante": 0,
-      "foto": "/web/fotos/ceviche.jpg"
+      "foto": "/web/fotos/ceviche.jpg",
+      "modelo3d": "/web/modelos/ceviche.glb"
     },
     {
       "id": "arepa_choclo",
@@ -155,7 +160,8 @@
       ],
       "explicacion": "Arepa de maíz dulce, suave, con queso fresco que se derrite.",
       "picante": 0,
-      "foto": "/web/fotos/arepa_choclo.jpg"
+      "foto": "/web/fotos/arepa_choclo.jpg",
+      "modelo3d": "/web/modelos/arepa_choclo.glb"
     },
     {
       "id": "ejecutivo",
@@ -183,7 +189,8 @@
       "foto": "/web/fotos/bandeja.jpg",
       "foto_completa": true,
       "explicacion": "El plato más típico de Antioquia: un plato grande y abundante con varias porciones juntas, para alguien con mucha hambre.",
-      "picante": 0
+      "picante": 0,
+      "modelo3d": "/web/modelos/bandeja.glb"
     },
     {
       "id": "ajiaco",
@@ -196,7 +203,8 @@
       ],
       "foto": "/web/fotos/ajiaco.jpg",
       "explicacion": "Sopa tradicional de Bogotá, espesa y cremosa; se le agrega la crema y las alcaparras al gusto.",
-      "picante": 0
+      "picante": 0,
+      "modelo3d": "/web/modelos/ajiaco.glb"
     },
     {
       "id": "sancocho",
@@ -207,7 +215,8 @@
       "alergenos": [],
       "explicacion": "Sopa espesa de domingo en Colombia, con gallina de campo y verduras.",
       "picante": 0,
-      "foto": "/web/fotos/sancocho.jpg"
+      "foto": "/web/fotos/sancocho.jpg",
+      "modelo3d": "/web/modelos/sancocho.glb"
     },
     {
       "id": "posta",
@@ -246,7 +255,8 @@
       ],
       "explicacion": "Guiso cremoso de mariscos con leche de coco, especialidad de la costa.",
       "picante": 1,
-      "foto": "/web/fotos/cazuela.jpg"
+      "foto": "/web/fotos/cazuela.jpg",
+      "modelo3d": "/web/modelos/cazuela.glb"
     },
     {
       "id": "limonada",
@@ -270,7 +280,8 @@
       "alergenos": [],
       "explicacion": "Fruta andina ácida y refrescante, muy típica de Colombia.",
       "picante": 0,
-      "foto": "/web/fotos/lulo.jpg"
+      "foto": "/web/fotos/lulo.jpg",
+      "modelo3d": "/web/modelos/lulo.glb"
     },
     {
       "id": "cafe",
@@ -281,7 +292,8 @@
       "alergenos": [],
       "explicacion": "Café cultivado en las montañas de Colombia.",
       "picante": 0,
-      "foto": "/web/fotos/cafe.jpg"
+      "foto": "/web/fotos/cafe.jpg",
+      "modelo3d": "/web/modelos/cafe.glb"
     },
     {
       "id": "aguapanela",
@@ -292,7 +304,8 @@
       "alergenos": [],
       "explicacion": "Agua endulzada con panela (azúcar de caña sin refinar), muy colombiana.",
       "picante": 0,
-      "foto": "/web/fotos/aguapanela.jpg"
+      "foto": "/web/fotos/aguapanela.jpg",
+      "modelo3d": "/web/modelos/aguapanela.glb"
     },
     {
       "id": "mojito",
@@ -303,7 +316,8 @@
       "alergenos": [],
       "explicacion": "Cóctel refrescante de ron con menta y limón.",
       "picante": 0,
-      "foto": "/web/fotos/mojito.jpg"
+      "foto": "/web/fotos/mojito.jpg",
+      "modelo3d": "/web/modelos/mojito.glb"
     },
     {
       "id": "margarita",
@@ -327,7 +341,8 @@
       ],
       "explicacion": "Cerveza rubia colombiana.",
       "picante": 0,
-      "foto": "/web/fotos/cerveza.jpg"
+      "foto": "/web/fotos/cerveza.jpg",
+      "modelo3d": "/web/modelos/cerveza.glb"
     },
     {
       "id": "torta",
