@@ -861,12 +861,12 @@ def test_el_orbe_sabe_que_hay_y_que_no(c, axtra, monkeypatch):
 def test_la_demo_tiene_fotos_reales_con_credito(c):
     m = c.get("/v1/menu/demo").json()
     sin_foto = [p["id"] for p in m["menu"] if not p.get("foto")]
-    assert sin_foto == ["obleas"]                                                      # solo las obleas siguen con dibujo
+    assert sin_foto == []                                                              # todos los platos tienen foto real
     creditos = c.get("/web/fotos/creditos.json").json()
     con_credito = {x["foto"] for x in creditos}
     assert all(x["autor"] and x["licencia_url"].startswith("https://creativecommons.org/") for x in creditos)
     for p in m["menu"]:
-        if p.get("foto") and p["id"] not in ("ajiaco", "bandeja", "limonada", "omelet", "torta"):
+        if p["id"] not in ("ajiaco", "bandeja", "limonada", "omelet", "torta"):
             assert p["foto"] in con_credito, p["id"]
             assert c.get(p["foto"]).status_code == 200
     assert m["creditos_fotos"] == "/creditos-fotos" and c.get("/creditos-fotos").status_code == 200
