@@ -158,3 +158,13 @@ def test_calificacion_del_domicilio_y_enlace_a_google(c, axtra, monkeypatch):
     r = c.post("/v1/resena", json={**cuerpo, "estrellas": 1}, headers=ORIGEN).json()
     assert r["google"] == "https://search.google.com/local/writereview?placeid=ChIJ_abc-123"
     assert c.get("/v1/menu/domicilios").json()["google_resenas"] == r["google"]
+
+
+def test_domicilios_atiende_las_24_horas_toda_la_carta(monkeypatch):
+    from datetime import datetime
+    from fastapi.testclient import TestClient
+    from servidor.apex import app as apex_app, carta
+    for h in (3, 8, 15, 23):
+        monkeypatch.setattr(carta, "ahora", lambda h=h: datetime(2030, 1, 7, h, 0, tzinfo=carta.COLOMBIA))
+        m = TestClient(apex_app.app).get("/v1/menu/domicilios").json()["menu"]
+        assert len(m) == 27 and all(p["disponible"] for p in m), h
