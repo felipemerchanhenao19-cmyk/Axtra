@@ -3,11 +3,12 @@ frases grabadas, costo en pesos, respaldo y panel."""
 import base64
 import copy
 import json
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
-from servidor.apex import app as apex_app, config, db, orbe
+from servidor.apex import app as apex_app, carta, config, db, orbe
 
 ORIGEN = {"Origin": "https://api.axtra.chat"}
 PIN = {"X-Apex-Pin": "4321"}
@@ -68,12 +69,22 @@ def axtra(monkeypatch):
     return falso
 
 
+def hora(h, m=0, dia=7):
+    return datetime(2030, 1, dia, h, m, tzinfo=carta.COLOMBIA)
+
+
+@pytest.fixture(autouse=True)
+def hora_fija(monkeypatch):
+    """La carta depende de la hora: las pruebas corren a las 11:30 a. m. de Colombia (desayunos y almuerzo abiertos)."""
+    monkeypatch.setattr(carta, "ahora", lambda: hora(11, 30))
+
+
 @pytest.fixture
 def c(axtra, monkeypatch):
     original = config.restaurante
     monkeypatch.setattr(config, "restaurante", lambda rid: {**original(rid), "ejemplo": False} if original(rid) else None)
     con = db.conn()
-    for t in ("mesas", "sesiones", "pedidos", "llamadas", "consumos"):
+    for t in ("mesas", "sesiones", "pedidos", "llamadas", "consumos", "carta_estado"):
         con.execute(f"DELETE FROM {t}")
     con.commit()
     for f in config.AUDIO_DIR.glob("*.mp3"):
@@ -314,7 +325,7 @@ def test_historial_no_parte_herramientas():
 
 def test_menu_y_paginas(c):
     m = c.get("/v1/menu/demo").json()
-    assert m["nombre"] == "Su restaurante" and len(m["menu"]) == 5 and "personalidad" not in m
+    assert m["nombre"] == "Su restaurante" and len(m["menu"]) == 27 and "personalidad" not in m
     assert next(p for p in m["menu"] if p["id"] == "torta")["antes"] == 19000
     assert c.get("/demo").status_code == 200 and c.get("/panel").status_code == 200
     assert c.get("/web/apex-voz.js").status_code == 200
@@ -557,7 +568,7 @@ def test_la_carta_trae_fotos_y_la_torta_en_3d(c):
     m = c.get("/v1/menu/demo").json()
     torta = next(p for p in m["menu"] if p["id"] == "torta")
     assert torta["nombre"] == "Torta de chocolate" and torta["modelo3d"] == "/web/modelos/torta.glb" and torta["foto"] == "/web/fotos/torta.jpg"
-    assert all(c.get(p["foto"]).status_code == 200 for p in m["menu"])                # las 5 fotos están en el servidor
+    assert all(c.get(p["foto"]).status_code == 200 for p in m["menu"] if p.get("foto"))  # las fotos que hay están en el servidor
     g = c.get("/web/modelos/torta.glb")
     assert g.status_code == 200 and g.content[:4] == b"glTF" and g.headers["content-type"] == "model/gltf-binary"
 
@@ -767,3 +778,81 @@ def test_la_demostracion_se_limpia_sola():
     db.nuevo_pedido("demo_limpieza", "2", "s", [], 2000)
     db.borrar_demo("demo_limpieza", 30 * 60)
     assert [p["mesa"] for p in db.pedidos("demo_limpieza")] == ["2"] and len(db.llamadas("demo_limpieza")) == 1   # la llamada es reciente
+
+
+# ---------- Carta viva: horarios, agotados, promociones y menú del día ----------
+
+def plato(c, pid, **q):
+    return next(p for p in c.get("/v1/menu/demo", params=q).json()["menu"] if p["id"] == pid)
+
+
+def test_carta_viva_horarios_por_seccion(c, monkeypatch):
+    assert plato(c, "pericos")["disponible"] and plato(c, "ajiaco")["disponible"]            # 11:30: desayunos y almuerzo
+    monkeypatch.setattr(carta, "ahora", lambda: hora(20, 0))
+    p = plato(c, "pericos")
+    assert p["disponible"] is False and p["no_disponible"] == "horario" and p["horario_texto"] == "de 6:00 a. m. a 11:30 a. m."
+    assert plato(c, "ajiaco")["disponible"] and plato(c, "limonada")["disponible"]          # sin horario = todo el día
+    monkeypatch.setattr(carta, "ahora", lambda: hora(23, 30))
+    assert plato(c, "ajiaco")["disponible"] is False and plato(c, "mojito")["disponible"]
+
+
+def test_franjas_que_pasan_la_medianoche():
+    assert carta.en_horario("22:00-02:00", hora(1, 0)) and carta.en_horario("22:00-02:00", hora(23, 0))
+    assert not carta.en_horario("22:00-02:00", hora(12, 0)) and not carta.en_horario("basura", hora(12, 0))
+    assert carta.hora_bonita("12:00-23:59") == "de 12:00 p. m. a 11:59 p. m."
+
+
+def test_happy_hour_baja_el_precio_solo(c, monkeypatch):
+    normal = plato(c, "mojito")
+    assert not normal.get("promo") and not normal.get("oferta")
+    monkeypatch.setattr(carta, "ahora", lambda: hora(18, 0))
+    m = c.get("/v1/menu/demo").json()["menu"]
+    mojito = next(p for p in m if p["id"] == "mojito")
+    assert mojito["precio"] == 13000 and mojito["antes"] == normal["precio"] and mojito["oferta"] and "Happy hour" in mojito["promo"]
+    assert not next(p for p in m if p["id"] == "cerveza").get("promo")                     # la cerveza no entra en la promo
+
+
+def test_la_caja_marca_agotado_y_vuelve_a_las_4_am(c, monkeypatch):
+    assert c.post("/v1/caja/demo/carta/ajiaco", json={"agotado": True}).status_code == 401  # sin PIN no
+    r = c.post("/v1/caja/demo/carta/ajiaco", json={"agotado": True}, headers=PIN).json()
+    aj = next(p for p in r["platos"] if p["id"] == "ajiaco")
+    assert aj["disponible"] is False and aj["no_disponible"] == "agotado"
+    s = sesion(c, "4").json()
+    assert accion(c, s, "pedir", plato_id="ajiaco").status_code == 409                    # el botón no lo deja pedir
+    monkeypatch.setattr(carta, "ahora", lambda: hora(3, 59, dia=8))
+    assert plato(c, "ajiaco")["disponible"] is False                                       # sigue siendo «hoy» hasta las 4
+    monkeypatch.setattr(carta, "ahora", lambda: hora(12, 0, dia=8))
+    assert plato(c, "ajiaco")["disponible"]                                               # día nuevo: vuelve solo
+    monkeypatch.setattr(carta, "ahora", lambda: hora(11, 30))
+    c.post("/v1/caja/demo/carta/ajiaco", json={"agotado": False}, headers=PIN)
+    assert plato(c, "ajiaco")["disponible"]
+
+
+def test_menu_del_dia_desde_la_caja(c):
+    assert c.post("/v1/caja/demo/carta/ajiaco", json={"descripcion": "otra cosa"}, headers=PIN).status_code == 422
+    r = c.post("/v1/caja/demo/carta/ejecutivo", json={"descripcion": "Sopa de arroz, pollo sudado y jugo de mora", "precio": 21000},
+               headers=PIN).json()
+    e = next(p for p in r["platos"] if p["id"] == "ejecutivo")
+    assert e["descripcion"] == "Sopa de arroz, pollo sudado y jugo de mora" and e["precio"] == 21000 and e["del_dia"]
+    c.post("/v1/caja/demo/carta/ejecutivo", json={"agotado": True}, headers=PIN)                  # agotarlo no borra el menú
+    e = plato(c, "ejecutivo")
+    assert e["descripcion"].startswith("Sopa de arroz") and e["disponible"] is False
+    assert "Almuerzo ejecutivo" in c.get("/v1/caja/demo/carta", headers=PIN).json()["horarios"]
+
+
+def test_el_orbe_sabe_que_hay_y_que_no(c, axtra, monkeypatch):
+    monkeypatch.setattr(carta, "ahora", lambda: hora(18, 0))
+    c.post("/v1/caja/demo/carta/bandeja", json={"agotado": True}, headers=PIN)
+    s = sesion(c, "4").json()
+    axtra.oido = "quiero unos huevos pericos"
+    axtra.guion = [herramienta("agregar_plato", {"plato_id": "pericos"}), texto("Los pericos son solo en la mañana. ¿Le provoca un ajiaco?")]
+    assert turno(c, s).status_code == 200
+    prompt = next(kw for ruta, kw in axtra.llamadas if ruta == "/pensar")["sistema"]
+    assert "HORA ACTUAL (Colombia): 18:00" in prompt and "Happy hour" in prompt
+    lineas = {l.split(" · ")[0][5:]: l for l in prompt.splitlines() if l.startswith("- id=")}
+    assert lineas["pericos"].endswith("NO DISPONIBLE AHORA (solo se sirve de 6:00 a. m. a 11:30 a. m.)")
+    assert lineas["bandeja"].endswith("NO DISPONIBLE AHORA (se agotó hoy)") and "13 mil pesos" in lineas["mojito"]
+    assert "EN PROMOCIÓN AHORA" in lineas["mojito"] and "PROMOCIÓN" not in lineas["cerveza"]
+    resultado = [m for ruta, kw in axtra.llamadas if ruta == "/pensar" for m in kw["mensajes"] if m.get("role") == "tool"][-1]
+    assert "no está disponible ahora" in resultado["content"]
+    assert accion(c, s, "ver").json()["pedido"]["platos"] == []                             # no se coló al pedido

@@ -25,7 +25,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, db, orbe, sitio as guion_sitio
+from . import carta, config, db, orbe, sitio as guion_sitio
 
 WEB = config.BASE / "web"
 mimetypes.add_type("model/gltf-binary", ".glb")          # modelos 3D para la realidad aumentada
@@ -139,7 +139,7 @@ def _restaurante(rid: str) -> dict:
     r = config.restaurante(rid)
     if not r:
         raise HTTPException(404, "restaurante no existe")
-    return r
+    return carta.aplicar(r)          # la carta de este momento: horarios, agotados, promociones y menú del día
 
 
 @app.get("/salud")
@@ -159,7 +159,8 @@ def menu(rid: str, request: Request, idioma: str = ""):
             "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
             "caja_demo": bool(r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio")),
             "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "modelo3d", "foto",
-                                              "grupo", "antes", "oferta", "foto_completa")}
+                                              "grupo", "antes", "oferta", "foto_completa", "disponible", "no_disponible",
+                                              "horario", "horario_texto", "promo", "picante", "seccion", "del_dia")}
                      for p in r["menu"]]}
 
 
@@ -359,11 +360,12 @@ def accion(a: Accion, request: Request):
     if a.tipo == "pedir":
         res = orbe.ejecutar(r, s, "agregar_plato", {"plato_id": a.plato_id, "cantidad": a.cantidad})
         if not res.get("ok"):
-            raise HTTPException(409, res.get("error", "no se pudo agregar"))
+            raise HTTPException(409, res.get("aviso") or res.get("error", "no se pudo agregar"))
         sug, ids = ventas.get("sugerir") or {}, {p["id"] for p in res["platos"]}
         frase = "eleccion"
-        if a.plato_id in sug.get("si_pide", []) and sug.get("ofrecer") not in ids and "sugerir" in r["frases"] \
-                and not _ya_dijo(r, s, "sugerir"):
+        disponibles = {p["id"] for p in r["menu"] if p.get("disponible") is not False}
+        if a.plato_id in sug.get("si_pide", []) and sug.get("ofrecer") not in ids and sug.get("ofrecer") in disponibles \
+                and "sugerir" in r["frases"] and not _ya_dijo(r, s, "sugerir"):
             frase = "sugerir"
         _anotar(r, s, f"Tocó «Pedir» en {res['agregado']}.", frase)
         return _respuesta(r, s, frase=frase, pedido=res, sugerir=sug.get("ofrecer") if frase == "sugerir" else None)
@@ -380,6 +382,8 @@ def accion(a: Accion, request: Request):
         if not pedido["platos"]:
             return _respuesta(r, s, frase="vacio", pedido=pedido)
         oferta = ventas.get("oferta")
+        if oferta and next((p for p in r["menu"] if p["id"] == oferta and p.get("disponible") is False), None):
+            oferta = None                                # la oferta del día no está disponible ahora: no se ofrece
         if oferta and "oferta" in r["frases"] and oferta not in {p["id"] for p in pedido["platos"]} \
                 and not _ya_dijo(r, s, "oferta"):
             _anotar(r, s, "Tocó «Confirmar pedido».", "oferta")
@@ -867,6 +871,34 @@ def caja_historial(rid: str, request: Request, dia: str = ""):
                         "mesas": len({p["mesa"] for p in validos if p["mesa"] not in ("domicilio", "ejemplo")}),
                         "domicilios": sum(p["mesa"] == "domicilio" for p in validos)},
             "horas": [{"hora": h, **v} for h, v in sorted(horas.items())], "pagos": dict(pagos), "pedidos": pedidos}
+
+
+@app.get("/v1/caja/{rid}/carta")
+def caja_carta(rid: str, request: Request):
+    r = _panel(request, rid)
+    return {"hora_local": r.get("hora_local"), "promos_activas": r.get("promos_activas", []), "promos": r.get("promos", []),
+            "horarios": {g: carta.hora_bonita(h) for g, h in (r.get("horarios") or {}).items()},
+            "platos": [{k: p.get(k) for k in ("id", "nombre", "grupo", "precio", "antes", "descripcion", "disponible", "no_disponible",
+                                               "horario_texto", "promo", "del_dia")} for p in r["menu"]]}
+
+
+class CambioCarta(BaseModel):
+    agotado: bool | None = None
+    descripcion: str | None = Field(None, max_length=300)
+    precio: int | None = Field(None, ge=0, le=10_000_000)
+
+
+@app.post("/v1/caja/{rid}/carta/{pid}")
+def caja_carta_cambiar(rid: str, pid: str, c: CambioCarta, request: Request):
+    """«Se acabó» con un toque (vale por el día) y el menú del día (descripción y precio)."""
+    r = _panel(request, rid)
+    p = next((x for x in r["menu"] if x["id"] == pid), None)
+    if not p:
+        raise HTTPException(404, "ese plato no está en la carta")
+    if (c.descripcion is not None or c.precio is not None) and not p.get("del_dia"):
+        raise HTTPException(422, "solo el menú del día cambia descripción y precio desde la caja")
+    carta.marcar(rid, pid, c.agotado, c.descripcion.strip() if c.descripcion is not None else None, c.precio)
+    return caja_carta(rid, request)
 
 
 class Cobro(BaseModel):
