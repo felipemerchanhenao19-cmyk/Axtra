@@ -195,3 +195,19 @@ def test_voz_de_axtra_en_cada_idioma(c, monkeypatch):
     c.post("/voz", json={"texto": "hello", "axtra": True, "idioma": "en"})
     assert vistos[0]["voz"] == "es-ES-AlvaroNeural" and vistos[0]["tono"] == ranura.config.VOZ_TONO
     assert vistos[1]["voz"] == "en-US-GuyNeural" and vistos[1]["ritmo"] == ranura.config.VOZ_VELOCIDAD
+
+
+def test_oido_quita_lo_que_whisper_invento():
+    seg = lambda t, ns=0.05, lp=-0.2, cr=1.2: {"text": t, "no_speech_prob": ns, "avg_logprob": lp, "compression_ratio": cr}
+    pista = "Bandeja paisa, Ajiaco santafereño, Omelet ranchero, Limonada de coco, Torta de chocolate"
+    assert ranura.texto_confiable({"segments": [seg(" Quiero una bandeja paisa.")]}, pista) == "Quiero una bandeja paisa."
+    # ruido que Whisper convirtió en palabras (no oyó voz y no está seguro)
+    assert ranura.texto_confiable({"segments": [seg(" Quiero un ajiaco."), seg(" Eh, mm.", ns=0.9, lp=-1.2)]}, pista) == "Quiero un ajiaco."
+    # sus frases inventadas de siempre
+    assert ranura.texto_confiable({"segments": [seg(" Subtítulos realizados por la comunidad de Amara.org")]}, pista) == ""
+    assert ranura.texto_confiable({"text": "¡Gracias por ver el video!"}, pista) == ""
+    # repitió la carta que le dimos de pista: no hubo pedido real
+    assert ranura.texto_confiable({"segments": [seg(pista)]}, pista) == ""
+    # pero un pedido real de dos platos sí pasa
+    assert ranura.texto_confiable({"segments": [seg("Una bandeja paisa y una limonada de coco")]}, pista) == "Una bandeja paisa y una limonada de coco"
+    assert ranura.texto_confiable({"segments": [seg("la la la la la la la la", cr=3.1)]}, pista) == ""          # repetición sin sentido
