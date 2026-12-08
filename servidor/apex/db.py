@@ -56,6 +56,10 @@ def conn() -> sqlite3.Connection:
             _conn.execute("ALTER TABLE pedidos ADD COLUMN cambios INTEGER DEFAULT 0")   # el cliente cambió su domicilio
             _conn.execute("ALTER TABLE pedidos ADD COLUMN editado REAL")
             _conn.commit()
+        if "cobro" not in {f["name"] for f in _conn.execute("PRAGMA table_info(pedidos)")}:
+            _conn.execute("ALTER TABLE pedidos ADD COLUMN cobro TEXT DEFAULT ''")         # cómo se pagó la cuenta de la mesa
+            _conn.execute("ALTER TABLE pedidos ADD COLUMN cobrado REAL")
+            _conn.commit()
         _conn.executescript("""
             CREATE TABLE IF NOT EXISTS resenas (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurante TEXT, clave TEXT UNIQUE,
                                                 mesa TEXT, pedido INTEGER, estrellas INTEGER, comentario TEXT DEFAULT '',
@@ -247,6 +251,23 @@ def pedido(rid: str, pid: int):
 def borrar_pedidos_viejos(rid: str, segundos: float):
     """Los ejemplos no guardan datos de la gente: nombres, teléfonos y direcciones se borran solos."""
     _ejecutar("DELETE FROM pedidos WHERE restaurante=? AND creado<?", (rid, time.time() - segundos))
+
+
+def cobrar_mesa(rid: str, mesa: str, metodo: str) -> dict:
+    """La caja cobró la cuenta de la mesa: los pedidos desde que se abrió quedan pagados con ese método."""
+    desde = mesa_abierta_desde(rid, mesa)
+    filas = conn().execute("SELECT id, total FROM pedidos WHERE restaurante=? AND mesa=? AND creado>=? AND estado!='cancelado' "
+                           "AND COALESCE(cobro, '')=''", (rid, mesa, desde)).fetchall()
+    _ejecutar(f"UPDATE pedidos SET cobro=?, cobrado=? WHERE id IN ({','.join('?' * len(filas)) or 'NULL'})",
+              (metodo, time.time(), *[f["id"] for f in filas]))
+    return {"pedidos": len(filas), "total": sum(f["total"] for f in filas)}
+
+
+def ventas_desde(rid: str, desde: float) -> dict:
+    f = conn().execute("SELECT count(*) AS n, COALESCE(sum(total), 0) AS total, COALESCE(sum(CASE WHEN COALESCE(cobro,'')!='' "
+                       "THEN total END), 0) AS cobrado FROM pedidos WHERE restaurante=? AND creado>=? AND estado!='cancelado'",
+                       (rid, desde)).fetchone()
+    return {"pedidos": f["n"], "ventas": f["total"], "cobrado": f["cobrado"]}
 
 
 def editar_pedido(rid: str, pid: int, items: list, total: float, entrega: dict | None) -> bool:

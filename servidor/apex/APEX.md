@@ -161,3 +161,13 @@ Agrega el dominio de ese menú a `"dominios"` en el archivo del restaurante.
 - Dominio propio por restaurante con **Cloudflare for SaaS** (custom hostnames) apuntando al menú.
 - Un panel para crear restaurantes desde Axtra, sin editar archivos.
 - Plan premium opcional con voz Chirp3-HD o voz a voz de OpenAI.
+
+
+## Caja de Apex Play (`/caja?r=<id>`)
+- Mesas en vivo (libre, personas mirando la carta, comandas en curso, total de la cuenta), llamadas al mesero con campana,
+  alergias, comandas con «Empezar» y «Listo y servido», vista de cocina (solo lo que hay que preparar, en grande),
+  la cuenta de cada mesa por persona y el cobro (efectivo, datáfono, Nequi o transferencia), que deja la mesa libre.
+- Avisos con sonido y vibración (se activan con un toque). Se actualiza cada 3 segundos.
+- Entra con el PIN del restaurante. El restaurante de demostración tiene `"caja_abierta": true` y se ve sin PIN
+  (no guarda datos de personas); el menú del demo muestra el enlace «Ver la caja del restaurante».
+- En el demo, si el link trae `?mesa=N` y esa mesa existe, el pedido llega a esa mesa en la caja.

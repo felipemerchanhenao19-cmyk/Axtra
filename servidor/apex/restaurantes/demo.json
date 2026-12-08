@@ -118,6 +118,7 @@
     "mesero": "¡Claro que sí! Ya mismo va alguien a su mesa."
   },
   "mesas_siempre_abiertas": true,
+  "caja_abierta": true,
   "ventas": {
     "sugerir": {
       "si_pide": [
