@@ -285,3 +285,9 @@ Las bocas se mueven con el volumen real de cada voz. Las voces son de Microsoft 
 - **TikTok:** subir la versión sin música, con un audio cómico en tendencia a volumen bajo. «La reseña de una estrella de ayer era de la competencia 😏 #restaurantes #reseñas #emprendedores #humor»
 - **Portada:** el Personaje 01 serio frente a la estrella sola en la pantalla: «Una estrella».
 - **Comentario fijado:** «Cuéntenos la reseña más injusta que les han dejado. Aquí no juzgamos 😅»
+
+### «El comprobante» (Apex Domicilios, Personaje 01 solo en la oficina). Cierre con pregunta
+- **Instagram:** «¿Dice 64 o 46? 🧐 Cobrar no debería ser un acertijo. ¿Cuál es el comprobante más raro que le han mandado? 👇» · #ApexDomicilios #Restaurantes #Wompi #Emprendedores #Humor
+- **TikTok:** subir la versión sin música, con un audio cómico en tendencia a volumen bajo. «Cuando el cliente manda el comprobante más borroso que tu futuro 😂 #restaurantes #domicilios #emprendedores #humor»
+- **Portada:** el comprobante borroso en la pantalla: «¿64 o 46?».
+- **Comentario fijado:** «Ganador del comprobante más raro: el que mandó la foto de un billete 💵 ¿Alguien lo supera?»
