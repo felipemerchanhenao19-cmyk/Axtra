@@ -9,6 +9,7 @@ Todo en hora de Colombia.
 """
 import calendar
 import os
+import time
 from datetime import date, datetime, timedelta
 
 from . import carta, db
@@ -142,10 +143,25 @@ def cancelar(rid: str, si: bool = True) -> dict:
     return estado(rid)
 
 
+_como_pagar = {"datos": None, "hasta": 0.0}
+
+
 def como_pagar() -> dict:
-    """Instrucciones de pago para los restaurantes (se configuran en el .env del servidor)."""
-    return {"nequi": os.getenv("APEX_COBRO_NEQUI", ""), "titular": os.getenv("APEX_COBRO_TITULAR", ""),
-            "enlace": os.getenv("APEX_COBRO_ENLACE", ""), "whatsapp": os.getenv("APEX_COBRO_WHATSAPP", "")}
+    """Instrucciones de pago para los restaurantes. Se configuran en el .env de Axtra (APEX_COBRO_NEQUI, APEX_COBRO_TITULAR,
+    APEX_COBRO_ENLACE, APEX_COBRO_WHATSAPP) y se le piden a Axtra por la ranura; se guardan 10 minutos."""
+    local = {k: os.getenv(f"APEX_COBRO_{k.upper()}", "") for k in ("nequi", "titular", "enlace", "whatsapp")}
+    if any(local.values()):
+        return local
+    if _como_pagar["datos"] is not None and time.time() < _como_pagar["hasta"]:
+        return _como_pagar["datos"]
+    try:
+        from . import orbe
+        datos = {k: str(v or "")[:120] for k, v in orbe._ranura("/cobro").json().items()
+                 if k in ("nequi", "titular", "enlace", "whatsapp")}
+    except Exception:
+        datos = local
+    _como_pagar.update(datos=datos, hasta=time.time() + 600)
+    return datos
 
 
 def recordatorio_whatsapp(e: dict) -> str:

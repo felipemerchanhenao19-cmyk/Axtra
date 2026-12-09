@@ -39,6 +39,8 @@ class AxtraFalso:
             raise orbe.SinRanura("Axtra caído")
         if ruta == "/pin":
             return Resp({"ok": kw["json"]["pin"] == "4321"})
+        if ruta == "/cobro":
+            return Resp({"nequi": "3001112233", "titular": "Apex Corporation", "enlace": "", "whatsapp": "573001112233"})
         if ruta == "/oido":
             return Resp({"texto": self.oido, "segundos": 2.5, "proveedor": "groq"})
         if ruta == "/pensar":
@@ -957,8 +959,10 @@ def test_panel_de_cobros_de_apex(c, admin):
     r = c.post("/v1/admin/cobros/domicilios/pago", json={"metodo": "nequi", "referencia": "M123"}, headers=ADMIN).json()
     assert r["meses_pagados"] == 1 and r["proximo_cobro"] == "2030-03-06"
     assert c.get("/v1/admin/cobros/domicilios/pagos", headers=ADMIN).json()["pagos"][0]["valor"] == 120000
+    cobros._como_pagar.update(datos=None, hasta=0)
     cuenta = c.get("/v1/caja/domicilios/cuenta", headers=PIN).json()          # el restaurante ve su cuenta en la caja
     assert cuenta["suscripcion"]["estado"] == "al_dia" and cuenta["pagos"][0]["metodo"] == "nequi"
+    assert cuenta["como_pagar"]["nequi"] == "3001112233"                       # se lo pide a Axtra: la puerta pública no lee el .env
     assert c.get("/admin").status_code == 200
 
 

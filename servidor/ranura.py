@@ -58,6 +58,13 @@ def verificar_pin(p: Pin):
     return {"ok": any([hmac.compare_digest(p.pin.encode(), e.encode()) for e in esperados])}
 
 
+@app.post("/cobro")
+def datos_de_cobro():
+    """Cómo pagan los restaurantes su mensualidad a Apex (no son claves: Nequi, titular, enlace y WhatsApp de la empresa).
+    Viven en el .env de Axtra como todo lo demás; la puerta pública de los orbes no lee el .env."""
+    return {k: os.getenv(f"APEX_COBRO_{k.upper()}", "") for k in ("nequi", "titular", "enlace", "whatsapp")}
+
+
 # ---------------- Oído: voz → texto ----------------
 @app.post("/oido")
 def escuchar(audio: bytes = Body(..., media_type="application/octet-stream"), idioma: str = "es", tipo: str = "",

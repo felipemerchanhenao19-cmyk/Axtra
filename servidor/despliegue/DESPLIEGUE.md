@@ -96,3 +96,17 @@ En el servidor: `nano /opt/axtra/servidor/.env` → pega `XAI_API_KEY` (y el mod
 - **"No tengo un cerebro disponible":** revisa las claves en `/opt/axtra/servidor/.env` y reinicia con `docker compose up -d`.
 - **El PC dice que la nube rechazó el acceso:** revisa el Client ID/Secret y que la Política 2 (Service Auth) exista.
 - **Restaurar una copia:** `ls /opt/axtra-respaldos` y pídemela; te doy el comando exacto.
+
+## Cobro de suscripciones (panel /admin)
+En el servidor: `nano /opt/axtra/servidor/.env` y agrega al final:
+```
+APEX_PIN_ADMIN=una-clave-larga-que-solo-tu-sepas
+APEX_COBRO_NEQUI=3001234567
+APEX_COBRO_TITULAR=Nombre del titular de la cuenta
+APEX_COBRO_WHATSAPP=573001234567
+APEX_COBRO_ENLACE=
+```
+Guarda (Ctrl+O, Enter, Ctrl+X) y reinicia: `cd /opt/axtra/servidor/despliegue && docker compose up -d`.
+- `APEX_PIN_ADMIN`: la clave para entrar a https://api.axtra.chat/admin (mínimo 8 caracteres).
+- `APEX_COBRO_*`: lo que ve el restaurante en su caja para pagar la mensualidad. `APEX_COBRO_ENLACE` es opcional (un enlace de pago).
+Solo el contenedor de Axtra lee el `.env`; la puerta pública de los orbes se los pide a Axtra por la ranura privada.
