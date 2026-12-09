@@ -211,3 +211,12 @@ def test_oido_quita_lo_que_whisper_invento():
     # pero un pedido real de dos platos sí pasa
     assert ranura.texto_confiable({"segments": [seg("Una bandeja paisa y una limonada de coco")]}, pista) == "Una bandeja paisa y una limonada de coco"
     assert ranura.texto_confiable({"segments": [seg("la la la la la la la la", cr=3.1)]}, pista) == ""          # repetición sin sentido
+
+
+def test_datos_de_cobro_y_clave_del_panel(c, monkeypatch):
+    monkeypatch.setenv("APEX_COBRO_NEQUI", "3001112233")
+    monkeypatch.setenv("APEX_COBRO_TITULAR", "Apex Corporation")
+    d = c.post("/cobro").json()
+    assert d == {"nequi": "3001112233", "titular": "Apex Corporation", "enlace": "", "whatsapp": ""}
+    monkeypatch.setenv("APEX_PIN_ADMIN", "clave-larga-de-apex")                   # la clave del panel /admin
+    assert c.post("/pin", json={"restaurante": "admin", "pin": "clave-larga-de-apex"}).json()["ok"] is True
