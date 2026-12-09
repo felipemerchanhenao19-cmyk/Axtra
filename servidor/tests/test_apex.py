@@ -564,13 +564,14 @@ def test_el_orbe_no_dice_precios(c, axtra):
 
 
 
-def test_la_carta_trae_fotos_y_la_torta_en_3d(c):
+def test_la_carta_trae_fotos_sin_3d(c):
     m = c.get("/v1/menu/demo").json()
     torta = next(p for p in m["menu"] if p["id"] == "torta")
-    assert torta["nombre"] == "Torta de chocolate" and torta["modelo3d"] == "/web/modelos/torta.glb" and torta["foto"] == "/web/fotos/torta.jpg"
-    assert all(c.get(p["foto"]).status_code == 200 for p in m["menu"] if p.get("foto"))  # las fotos que hay están en el servidor
-    g = c.get("/web/modelos/torta.glb")
-    assert g.status_code == 200 and g.content[:4] == b"glTF" and g.headers["content-type"] == "model/gltf-binary"
+    assert torta["nombre"] == "Torta de chocolate" and torta["foto"] == "/web/fotos/torta.jpg"
+    assert all("modelo3d" not in p for p in m["menu"])                                  # el producto ya no usa 3D
+    assert c.get("/web/modelos/torta.glb").status_code == 404
+    for pagina in ("/demo", "/domicilios"):
+        assert "model-viewer" not in c.get(pagina).text
 
 
 def test_sitio_de_la_empresa(c):
@@ -580,6 +581,10 @@ def test_sitio_de_la_empresa(c):
     assert c.get("/", follow_redirects=False).headers["location"] == "/demo"           # el resto sigue yendo a la demo
     guion = c.get("/web/sitio/voz/guion.json").json()
     assert [g["id"] for g in guion][0] == "bienvenida" and {"es", "en", "pt"} <= set(guion[0]["frases"])
+    assert [g["id"] for g in guion][-2:] == ["precios", "contacto"]
+    todo = " ".join(f["txt"] for g in guion for fs in g["frases"].values() for f in fs) + r.text
+    assert "3D" not in todo and "realidad aumentada" not in todo and "automáticamente" not in todo   # nada que no hacemos
+    assert "$150.000" in r.text and "$120.000" in r.text and "Primer mes gratis" in r.text and "permanencia" in r.text
     for g in guion:
         for frases in g["frases"].values():
             for f in frases:
@@ -871,12 +876,3 @@ def test_la_demo_tiene_fotos_reales_con_credito(c):
             assert c.get(p["foto"]).status_code == 200
     assert m["creditos_fotos"] == "/creditos-fotos" and c.get("/creditos-fotos").status_code == 200
     assert c.get("/v1/menu/domicilios").json()["creditos_fotos"] == "/creditos-fotos"
-
-
-def test_la_demo_tiene_platos_en_3d(c):
-    m = c.get("/v1/menu/demo").json()["menu"]
-    en3d = [p for p in m if p.get("modelo3d")]
-    assert [p["id"] for p in en3d] == ["torta"]                 # solo modelos de calidad (escaneados o hechos a mano)
-    for p in en3d:
-        g = c.get(p["modelo3d"])
-        assert g.status_code == 200 and g.content[:4] == b"glTF" and len(g.content) < 1_500_000, p["id"]

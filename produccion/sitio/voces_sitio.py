@@ -18,25 +18,29 @@ CAPITULOS = [
         "en": ["Hi! How are you? I'm the Apex Corporation assistant.", "In a couple of minutes, I'll show you how artificial intelligence can work in your restaurant.", "Just sit back and watch: I'll walk you through it."],
         "pt": ["Olá! Tudo bem? Sou o assistente da Apex Corporation.", "Em poucos minutos, vou mostrar como a inteligência artificial pode trabalhar no seu restaurante.", "É só assistir: eu vou explicando."]}),
     ("hacemos", "#hacemos", ".pilares", {
-        "es": ["Creamos tecnología para restaurantes.", "Un mesero virtual que atiende en la mesa, y un canal de domicilios propio, sin comisiones.", "Lo instalamos de forma remota, en toda Colombia y en otros países."],
-        "en": ["We build technology for restaurants.", "A virtual waiter that serves at the table, and your own delivery channel, with no commissions.", "We install it remotely, anywhere in Colombia and in other countries."],
-        "pt": ["Criamos tecnologia para restaurantes.", "Um garçom virtual que atende na mesa e um canal de delivery próprio, sem comissões.", "Instalamos de forma remota, em toda a Colômbia e em outros países."]}),
+        "es": ["Creamos tecnología para restaurantes.", "Un mesero virtual que atiende en la mesa, y un canal de domicilios propio, sin comisiones.", "Lo dejamos funcionando a distancia, en toda Colombia y en otros países."],
+        "en": ["We build technology for restaurants.", "A virtual waiter that serves at the table, and your own delivery channel, with no commissions.", "We set it up remotely, anywhere in Colombia and in other countries."],
+        "pt": ["Criamos tecnologia para restaurantes.", "Um garçom virtual que atende na mesa e um canal de delivery próprio, sem comissões.", "Deixamos funcionando à distância, em toda a Colômbia e em outros países."]}),
     ("play", "#play", "#play .telefono", {
-        "es": ["Este es Apex Play.", "El cliente escanea el código QR de la mesa y yo lo atiendo: le muestro la carta con los platos en 3D y le recomiendo.", "Tomo el pedido por voz, lo envío directo a la cocina, y hablo seis idiomas."],
-        "en": ["This is Apex Play.", "Your guest scans the QR code on the table and I take care of them: I show the menu with dishes in 3D and make recommendations.", "I take the order by voice, send it straight to the kitchen, and I speak six languages."],
-        "pt": ["Este é o Apex Play.", "O cliente escaneia o QR code da mesa e eu o atendo: mostro o cardápio com os pratos em 3D e faço recomendações.", "Anoto o pedido por voz, envio direto para a cozinha e falo seis idiomas."]}),
+        "es": ["Este es Apex Play.", "El cliente escanea el código QR de la mesa y yo lo atiendo: le muestro la carta con fotos de cada plato y le recomiendo.", "Tomo el pedido por voz, lo envío directo a la cocina, y hablo seis idiomas."],
+        "en": ["This is Apex Play.", "Your guest scans the QR code on the table and I take care of them: I show the menu with photos of every dish and make recommendations.", "I take the order by voice, send it straight to the kitchen, and I speak six languages."],
+        "pt": ["Este é o Apex Play.", "O cliente escaneia o QR code da mesa e eu o atendo: mostro o cardápio com fotos de cada prato e faço recomendações.", "Anoto o pedido por voz, envio direto para a cozinha e falo seis idiomas."]}),
     ("domicilios", "#domicilios", "#domicilios .telefono", {
-        "es": ["Y este es Apex Domicilios: su propio canal de domicilios.", "Sin pagar comisiones por cada pedido.", "Verifico los pagos por Nequi automáticamente, y su cliente sigue el pedido en vivo."],
-        "en": ["And this is Apex Domicilios: your own delivery channel.", "No commissions on every order.", "I verify Nequi payments automatically, and your customer tracks the order live."],
-        "pt": ["E este é o Apex Domicilios: o seu próprio canal de delivery.", "Sem pagar comissão por pedido.", "Verifico os pagamentos pelo Nequi automaticamente, e o seu cliente acompanha o pedido ao vivo."]}),
+        "es": ["Y este es Apex Domicilios: su propio canal de domicilios.", "Sin pagar comisiones por cada pedido.", "Su cliente paga por Nequi o en efectivo, y sigue el pedido en vivo."],
+        "en": ["And this is Apex Domicilios: your own delivery channel.", "No commissions on every order.", "Your customer pays with Nequi or cash, and tracks the order live."],
+        "pt": ["E este é o Apex Domicilios: o seu próprio canal de delivery.", "Sem pagar comissão por pedido.", "O seu cliente paga pelo Nequi ou em dinheiro, e acompanha o pedido ao vivo."]}),
     ("restaurante", "#su-restaurante", ".formulario", {
         "es": ["Y ahora, lo mejor.", "Escriba aquí el nombre de su restaurante y tres de sus platos.", "Le muestro cómo se vería Apex funcionando en su propio negocio."],
         "en": ["And now, the best part.", "Type your restaurant's name and three of your dishes here.", "I'll show you how Apex would look running in your own business."],
         "pt": ["E agora, o melhor.", "Escreva aqui o nome do seu restaurante e três dos seus pratos.", "Vou mostrar como o Apex ficaria funcionando no seu próprio negócio."]}),
     ("trabajamos", "#trabajamos", ".pasos", {
-        "es": ["Así trabajamos: conversamos, configuramos su carta y su voz, e instalamos en cinco a siete días hábiles.", "Y lo acompañamos todos los días, de seis de la mañana a once de la noche."],
-        "en": ["Here's how we work: we talk, we set up your menu and your voice, and we install in five to seven business days.", "And we support you every day, from six in the morning to eleven at night."],
-        "pt": ["É assim que trabalhamos: conversamos, configuramos seu cardápio e sua voz, e instalamos em cinco a sete dias úteis.", "E acompanhamos você todos os dias, das seis da manhã às onze da noite."]}),
+        "es": ["Así trabajamos: conversamos, configuramos su carta y su voz, y en uno a dos días hábiles queda funcionando.", "Y lo acompañamos todos los días, de seis de la mañana a once de la noche."],
+        "en": ["Here's how we work: we talk, we set up your menu and your voice, and in one to two business days you are up and running.", "And we support you every day, from six in the morning to eleven at night."],
+        "pt": ["É assim que trabalhamos: conversamos, configuramos seu cardápio e sua voz, e em um a dois dias úteis está funcionando.", "E acompanhamos você todos os dias, das seis da manhã às onze da noite."]}),
+    ("precios", "#precios", ".planes", {
+        "es": ["Y los precios son sencillos.", "Apex Play cuesta ciento cincuenta mil pesos al mes durante su primer año, por lanzamiento.", "Apex Domicilios cuesta ciento veinte mil pesos al mes, y el primer mes es gratis.", "Sin costo de instalación y sin permanencia: cancela cuando quiera."],
+        "en": ["And pricing is simple.", "Apex Play costs one hundred fifty thousand Colombian pesos a month for your first year, at our launch price.", "Apex Domicilios costs one hundred twenty thousand pesos a month, and the first month is free.", "No installation fee and no minimum term: cancel anytime."],
+        "pt": ["E os preços são simples.", "O Apex Play custa cento e cinquenta mil pesos colombianos por mês no seu primeiro ano, preço de lançamento.", "O Apex Domicilios custa cento e vinte mil pesos por mês, e o primeiro mês é grátis.", "Sem custo de instalação e sem fidelidade: cancele quando quiser."]}),
     ("contacto", "#contacto", ".cierre .acciones", {
         "es": ["¿Hablamos de su restaurante?", "Escríbanos por WhatsApp o agende una reunión, presencial o virtual.", "Fue un gusto mostrarle Apex."],
         "en": ["Shall we talk about your restaurant?", "Message us on WhatsApp or book a meeting, in person or online.", "It was a pleasure showing you Apex."],
@@ -66,6 +70,13 @@ async def decir(txt, idioma, crudo, final):
     os.remove(crudo)
 
 async def grabar():
+    previo = {}
+    try:
+        for c in json.load(open(f"{SALIDA}/guion.json")):
+            for idioma, fs in c["frases"].items():
+                for n, f in enumerate(fs): previo[(c["id"], idioma, n)] = f
+    except FileNotFoundError:
+        pass
     guion = []
     for cap, seccion, resalta, frases in CAPITULOS:
         item = {"id": cap, "seccion": seccion, "resalta": resalta, "frases": {}}
@@ -74,10 +85,16 @@ async def grabar():
             item["frases"][idioma] = []
             for n, txt in enumerate(lista):
                 final = f"{SALIDA}/{idioma}/{cap}-{n}.mp3"
+                viejo = previo.get((cap, idioma, n))
+                if viejo and viejo["txt"] == txt and os.path.exists(final):      # igual que antes: no se regraba
+                    item["frases"][idioma].append(viejo); continue
+                print("grabando", cap, idioma, n, flush=True)
                 await decir(txt, idioma, f"{SALIDA}/{idioma}/_crudo.mp3", final)
                 item["frases"][idioma].append({"txt": txt, "src": f"/web/sitio/voz/{idioma}/{cap}-{n}.mp3", "dur": round(duracion(final), 2), "env": envolvente(final)})
         guion.append(item)
     json.dump(guion, open(f"{SALIDA}/guion.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    if os.getenv("VIDEO") != "1":
+        return
     # Voz genérica del video «Mire Apex en su restaurante» (respaldo si el servidor no puede decir el nombre)
     video = {}
     for idioma in VOCES:
