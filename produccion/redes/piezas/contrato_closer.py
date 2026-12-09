@@ -1,6 +1,6 @@
 """Contrato de prestación de servicios comerciales para closers de venta de Apex (PDF en azul marino y dorado).
 Modelo de suscripción (diciembre 2026): 100 % de la primera mensualidad pagada + 15 % de las 11 siguientes.
-Uso: python contrato_closer.py <salida.pdf> [--nombre ... --cc ... --ciudad ... --codigo ... --correo ... --whatsapp ... --fecha ... --numero ... --cc-apex ...]
+Uso: python contrato_closer.py <salida.pdf> [--nombre ... --cc ... --ciudad ... --codigo ... --correo ... --whatsapp ... --fecha ... --numero ...]
 Sin datos, los campos quedan en línea para llenar a mano. Las condiciones comerciales están en el texto de las cláusulas 4, 5, 10 y 11."""
 import os, argparse, asyncio
 from html import escape
@@ -11,7 +11,7 @@ CHROME = next(c for c in ["/opt/pw-browsers/chromium", "/opt/pw-browsers/chromiu
 
 ap = argparse.ArgumentParser()
 ap.add_argument("salida")
-for k in ["nombre", "cc", "ciudad", "codigo", "correo", "whatsapp", "fecha", "numero", "cc-apex"]:
+for k in ["nombre", "cc", "ciudad", "codigo", "correo", "whatsapp", "fecha", "numero"]:
     ap.add_argument("--" + k, default="")
 A = ap.parse_args()
 def campo(v): return f'<b class="v">{escape(v)}</b>' if v else '<span class="l"></span>'
@@ -122,15 +122,15 @@ HTML = f"""<!doctype html><html><head><meta charset="utf-8">{FUENTES}{CSS}</head
   <div class="sub">CLOSER DE VENTAS · MODALIDAD REMOTA · COMISIÓN SOBRE SUSCRIPCIONES</div>
 </div>
 <div class="datos">
-  <div><h4>APEX</h4>{fila("Representante", "Juan Felipe Merchán Henao")}{fila("C.C.", A.cc_apex)}{fila("Domicilio", "Tuluá, Valle del Cauca")}{fila("Correo", "apexcorporation@axtra.chat")}{fila("WhatsApp", "310 789 7960")}</div>
+  <div><h4>APEX</h4>{fila("Marca", "APEX CORPORATION")}{fila("Firma por APEX", "Felipe Henao · socio fundador")}{fila("Domicilio", "Tuluá, Valle del Cauca")}{fila("Correo", "apexcorporation@axtra.chat")}{fila("WhatsApp", "310 789 7960")}</div>
   <div><h4>EL CLOSER</h4>{fila("Nombre", A.nombre)}{fila("C.C.", A.cc)}{fila("Ciudad / zona", A.ciudad)}{fila("Código de closer", A.codigo)}{fila("Correo", A.correo)}{fila("WhatsApp", A.whatsapp)}</div>
 </div>
-<p class="intro">Entre los suscritos, de una parte, <b>JUAN FELIPE MERCHÁN HENAO</b>, mayor de edad, identificado como aparece en el cuadro de datos, domiciliado en Tuluá (Valle del Cauca), quien obra en nombre propio y como titular de la marca comercial <b>APEX CORPORATION</b>, en adelante «APEX»; y de otra parte, la persona identificada como closer en el cuadro de datos, en adelante «EL CLOSER», se celebra el presente contrato de prestación de servicios comerciales, que se rige por las siguientes cláusulas:</p>
+<p class="intro">Entre los suscritos, de una parte, <b>APEX CORPORATION</b>, marca de software e inteligencia artificial para restaurantes, con domicilio en Tuluá (Valle del Cauca), en adelante «APEX», representada en este acto por <b>FELIPE HENAO</b>, en su calidad de socio fundador y uno de sus principales dueños, quien actúa en nombre y por cuenta de APEX; y de otra parte, la persona identificada como closer en el cuadro de datos, en adelante «EL CLOSER», se celebra el presente contrato de prestación de servicios comerciales, que se rige por las siguientes cláusulas:</p>
 {cuerpo}
 <p class="cierre">En constancia, las partes firman el presente contrato en la fecha de inicio indicada. EL CLOSER declara que lo leyó, lo entendió y lo acepta en su totalidad.</p>
 <div class="firmas">
   <div><div class="raya"></div><h5>EL CLOSER</h5>Nombre: {escape(A.nombre) if A.nombre else ""}<br>C.C.: {escape(A.cc) if A.cc else ""}<br>Fecha:</div>
-  <div><div class="raya"></div><h5>APEX CORPORATION</h5>Nombre: Juan Felipe Merchán Henao<br>C.C.: {escape(A.cc_apex) if A.cc_apex else ""}<br>Fecha:</div>
+  <div><div class="raya"></div><h5>APEX CORPORATION</h5>Felipe Henao<br>Socio fundador, en nombre de APEX<br>Fecha:</div>
 </div>
 </body></html>"""
 
