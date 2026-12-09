@@ -67,7 +67,21 @@ def conn() -> sqlite3.Connection:
             CREATE INDEX IF NOT EXISTS resenas_rest ON resenas (restaurante, creada);
             CREATE TABLE IF NOT EXISTS carta_estado (restaurante TEXT, plato TEXT, agotado REAL DEFAULT 0, descripcion TEXT DEFAULT '',
                                                      precio REAL, actualizado REAL, PRIMARY KEY (restaurante, plato));
+            CREATE TABLE IF NOT EXISTS platos_nuevos (restaurante TEXT, id TEXT, grupo TEXT DEFAULT '', nombre TEXT, descripcion TEXT DEFAULT '',
+                                                      precio REAL, creado REAL, PRIMARY KEY (restaurante, id));
+            CREATE TABLE IF NOT EXISTS suscripciones (restaurante TEXT PRIMARY KEY, producto TEXT, precio INTEGER, precio_promo INTEGER,
+                                                      promo_meses INTEGER DEFAULT 0, prueba_dias INTEGER DEFAULT 0, activado TEXT,
+                                                      proximo_cobro TEXT, meses_pagados INTEGER DEFAULT 0, cancelar INTEGER DEFAULT 0,
+                                                      whatsapp TEXT DEFAULT '', contacto TEXT DEFAULT '', notas TEXT DEFAULT '', creado REAL);
+            CREATE TABLE IF NOT EXISTS pagos (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurante TEXT, valor INTEGER, metodo TEXT,
+                                              referencia TEXT DEFAULT '', periodo TEXT, creado REAL);
+            CREATE INDEX IF NOT EXISTS pagos_rest ON pagos (restaurante, creado);
         """)
+        columnas = {f["name"] for f in _conn.execute("PRAGMA table_info(carta_estado)")}
+        for col, tipo in (("nombre", "TEXT"), ("oculto", "INTEGER DEFAULT 0"), ("foto", "TEXT")):
+            if col not in columnas:                                  # el restaurante edita su carta desde la caja
+                _conn.execute(f"ALTER TABLE carta_estado ADD COLUMN {col} {tipo}")
+        _conn.commit()
     return _conn
 
 
@@ -255,20 +269,63 @@ def carta_estado(rid: str) -> dict:
 
 
 def guardar_carta_estado(rid: str, pid: str, agotado: bool | None = None, descripcion: str | None = None,
-                         precio: float | None = None, cuando: float | None = None):
-    """agotado guarda CUÁNDO se marcó (0 = hay): así «se acabó» vale solo por ese día. actualizado = último cambio del menú del día."""
+                         precio: float | None = None, cuando: float | None = None, nombre: str | None = None,
+                         oculto: bool | None = None, foto: str | None = None):
+    """agotado guarda CUÁNDO se marcó (0 = hay): así «se acabó» vale solo por ese día. actualizado = último cambio de textos o precio.
+    nombre, descripción, precio, foto y oculto son cambios permanentes que el restaurante hace desde la caja."""
     cuando = cuando or time.time()
-    actual = carta_estado(rid).get(pid) or {}
-    marca = actual.get("agotado") or 0
+    a = carta_estado(rid).get(pid) or {}
+    marca = a.get("agotado") or 0
     if agotado is not None:
         marca = cuando if agotado else 0
-    cambia_menu = descripcion is not None or precio is not None
-    _ejecutar("INSERT INTO carta_estado (restaurante, plato, agotado, descripcion, precio, actualizado) VALUES (?,?,?,?,?,?) "
-              "ON CONFLICT(restaurante, plato) DO UPDATE SET agotado=excluded.agotado, descripcion=excluded.descripcion, "
-              "precio=excluded.precio, actualizado=excluded.actualizado",
-              (rid, pid, marca, descripcion if descripcion is not None else actual.get("descripcion", ""),
-               precio if precio is not None else actual.get("precio"),
-               cuando if cambia_menu else (actual.get("actualizado") or 0)))
+    cambia = any(x is not None for x in (descripcion, precio, nombre, oculto, foto))
+    _ejecutar("INSERT INTO carta_estado (restaurante, plato, agotado, descripcion, precio, actualizado, nombre, oculto, foto) "
+              "VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(restaurante, plato) DO UPDATE SET agotado=excluded.agotado, "
+              "descripcion=excluded.descripcion, precio=excluded.precio, actualizado=excluded.actualizado, nombre=excluded.nombre, "
+              "oculto=excluded.oculto, foto=excluded.foto",
+              (rid, pid, marca, descripcion if descripcion is not None else a.get("descripcion", ""),
+               precio if precio is not None else a.get("precio"), cuando if cambia else (a.get("actualizado") or 0),
+               nombre if nombre is not None else a.get("nombre"), int(oculto) if oculto is not None else int(a.get("oculto") or 0),
+               foto if foto is not None else a.get("foto")))
+
+
+def platos_nuevos(rid: str) -> list:
+    return [dict(f) for f in conn().execute("SELECT * FROM platos_nuevos WHERE restaurante=? ORDER BY creado", (rid,))]
+
+
+def nuevo_plato(rid: str, pid: str, grupo: str, nombre: str, descripcion: str, precio: float):
+    _ejecutar("INSERT INTO platos_nuevos (restaurante, id, grupo, nombre, descripcion, precio, creado) VALUES (?,?,?,?,?,?,?)",
+              (rid, pid, grupo, nombre, descripcion, precio, time.time()))
+
+
+# ---------- Suscripciones (cobro mensual) ----------
+def suscripcion(rid: str):
+    f = conn().execute("SELECT * FROM suscripciones WHERE restaurante=?", (rid,)).fetchone()
+    return dict(f) if f else None
+
+
+def suscripciones() -> list:
+    return [dict(f) for f in conn().execute("SELECT * FROM suscripciones ORDER BY proximo_cobro")]
+
+
+def guardar_suscripcion(rid: str, **campos):
+    actual = suscripcion(rid)
+    if actual is None:
+        _ejecutar("INSERT INTO suscripciones (restaurante, creado) VALUES (?, ?)", (rid, time.time()))
+    validos = {"producto", "precio", "precio_promo", "promo_meses", "prueba_dias", "activado", "proximo_cobro", "meses_pagados",
+               "cancelar", "whatsapp", "contacto", "notas"}
+    for k, v in campos.items():
+        if k in validos and v is not None:
+            _ejecutar(f"UPDATE suscripciones SET {k}=? WHERE restaurante=?", (v, rid))
+
+
+def registrar_pago(rid: str, valor: int, metodo: str, referencia: str, periodo: str):
+    _ejecutar("INSERT INTO pagos (restaurante, valor, metodo, referencia, periodo, creado) VALUES (?,?,?,?,?,?)",
+              (rid, valor, metodo, referencia, periodo, time.time()))
+
+
+def pagos(rid: str, limite: int = 24) -> list:
+    return [dict(f) for f in conn().execute("SELECT * FROM pagos WHERE restaurante=? ORDER BY creado DESC LIMIT ?", (rid, limite))]
 
 
 def borrar_demo(rid: str, segundos: float):
@@ -278,6 +335,7 @@ def borrar_demo(rid: str, segundos: float):
     _ejecutar("DELETE FROM llamadas WHERE restaurante=? AND creada<?", (rid, limite))
     _ejecutar("DELETE FROM resenas WHERE restaurante=? AND creada<?", (rid, limite))
     _ejecutar("DELETE FROM carta_estado WHERE restaurante=? AND MAX(agotado, IFNULL(actualizado, 0))<?", (rid, limite))
+    _ejecutar("DELETE FROM platos_nuevos WHERE restaurante=? AND creado<?", (rid, limite))
 
 
 def historial_dias(rid: str, dias: int = 120) -> list:

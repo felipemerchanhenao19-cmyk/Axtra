@@ -25,7 +25,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import carta, config, db, orbe, sitio as guion_sitio
+from . import carta, cobros, config, db, orbe, sitio as guion_sitio
+from urllib.parse import quote as _quote
 
 WEB = config.BASE / "web"
 log = logging.getLogger("uvicorn.error")
@@ -158,6 +159,7 @@ def menu(rid: str, request: Request, idioma: str = ""):
             "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
             "caja_demo": bool(r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio")),
             "creditos_fotos": "/creditos-fotos" if r.get("creditos_fotos") else None,
+            "pausado": not cobros.activo(rid),          # sin pago: la carta muestra «servicio pausado» y no toma pedidos
             "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "foto",
                                               "grupo", "antes", "oferta", "foto_completa", "disponible", "no_disponible",
                                               "horario", "horario_texto", "promo", "picante", "seccion", "del_dia")}
@@ -206,6 +208,8 @@ def crear_sesion(p: PedidoSesion, request: Request):
     r = _restaurante(p.restaurante)
     exigir_origen(request, r)
     limitar(f"sesion:{ip(request)}", 6, 60)
+    if not cobros.activo(r["id"]):
+        raise HTTPException(423, "Este servicio está pausado por el momento. Pida ayuda al personal del restaurante.")
     idioma = p.idioma if p.idioma in (r.get("idiomas") or {}) else ""
     r = config.localizar(r, idioma)
     if r.get("ejemplo") or r.get("domicilio"):
@@ -442,6 +446,8 @@ def domicilio(e: Entrega, request: Request):
     d = r.get("domicilio")
     if not d:
         raise HTTPException(404, "este restaurante no tiene domicilios")
+    if not cobros.activo(r["id"]):
+        raise HTTPException(423, "El restaurante no está recibiendo domicilios por ahora. Escríbale por WhatsApp.")
     limitar(f"domicilio-intento:{ip(request)}", 20, 600)
     if not e.acepta_datos:
         raise HTTPException(422, "Para entregar el pedido necesitamos que acepte el uso de sus datos.")
@@ -875,30 +881,205 @@ def caja_historial(rid: str, request: Request, dia: str = ""):
 
 @app.get("/v1/caja/{rid}/carta")
 def caja_carta(rid: str, request: Request):
-    r = _panel(request, rid)
+    _panel(request, rid)
+    r = carta.aplicar(config.restaurante(rid), incluir_ocultos=True)
     return {"hora_local": r.get("hora_local"), "promos_activas": r.get("promos_activas", []), "promos": r.get("promos", []),
             "horarios": {g: carta.hora_bonita(h) for g, h in (r.get("horarios") or {}).items()},
+            "grupos": list(dict.fromkeys(p.get("grupo", "") for p in r.get("menu", []))),
             "platos": [{k: p.get(k) for k in ("id", "nombre", "grupo", "precio", "antes", "descripcion", "disponible", "no_disponible",
-                                               "horario_texto", "promo", "del_dia")} for p in r["menu"]]}
+                                               "horario_texto", "promo", "del_dia", "foto", "oculto", "propio")} for p in r.get("menu", [])]}
 
 
 class CambioCarta(BaseModel):
     agotado: bool | None = None
     descripcion: str | None = Field(None, max_length=300)
     precio: int | None = Field(None, ge=0, le=10_000_000)
+    nombre: str | None = Field(None, min_length=2, max_length=60)
+    oculto: bool | None = None
+
+
+def _plato_de(rid: str, pid: str) -> dict:
+    r = carta.aplicar(config.restaurante(rid), incluir_ocultos=True)
+    p = next((x for x in r.get("menu", []) if x["id"] == pid), None)
+    if not p:
+        raise HTTPException(404, "ese plato no está en la carta")
+    return p
 
 
 @app.post("/v1/caja/{rid}/carta/{pid}")
 def caja_carta_cambiar(rid: str, pid: str, c: CambioCarta, request: Request):
-    """«Se acabó» con un toque (vale por el día) y el menú del día (descripción y precio)."""
-    r = _panel(request, rid)
-    p = next((x for x in r["menu"] if x["id"] == pid), None)
-    if not p:
-        raise HTTPException(404, "ese plato no está en la carta")
-    if (c.descripcion is not None or c.precio is not None) and not p.get("del_dia"):
-        raise HTTPException(422, "solo el menú del día cambia descripción y precio desde la caja")
-    carta.marcar(rid, pid, c.agotado, c.descripcion.strip() if c.descripcion is not None else None, c.precio)
+    """Desde la caja: «se acabó» por el día, menú del día, y cambios permanentes de nombre, descripción, precio u ocultar."""
+    _panel(request, rid)
+    _plato_de(rid, pid)
+    carta.marcar(rid, pid, c.agotado, c.descripcion.strip() if c.descripcion is not None else None, c.precio,
+                 nombre=c.nombre.strip() if c.nombre else None, oculto=c.oculto)
     return caja_carta(rid, request)
+
+
+class PlatoNuevo(BaseModel):
+    grupo: str = Field("", max_length=40)
+    nombre: str = Field(min_length=2, max_length=60)
+    descripcion: str = Field("", max_length=300)
+    precio: int = Field(ge=0, le=10_000_000)
+
+
+@app.post("/v1/caja/{rid}/carta-nuevo")
+def caja_plato_nuevo(rid: str, n: PlatoNuevo, request: Request):
+    _panel(request, rid)
+    if len(db.platos_nuevos(rid)) >= 150:
+        raise HTTPException(422, "Esta carta ya tiene muchos platos agregados. Escríbanos para organizarla.")
+    pid = "n" + secrets.token_hex(4)
+    db.nuevo_plato(rid, pid, n.grupo.strip(), n.nombre.strip(), n.descripcion.strip(), n.precio)
+    return {**caja_carta(rid, request), "nuevo": pid}
+
+
+FOTO_ARCHIVO = re.compile(r"^[a-z0-9_]{1,40}-\d{6,12}\.jpg$")
+
+
+@app.post("/v1/caja/{rid}/carta/{pid}/foto")
+async def caja_plato_foto(rid: str, pid: str, request: Request):
+    """La foto llega ya recortada y comprimida por el celular (JPEG de hasta 1600 px). Se guarda y reemplaza la anterior."""
+    _panel(request, rid)
+    _plato_de(rid, pid)
+    datos = await request.body()
+    if not datos.startswith(b"\xff\xd8\xff") or len(datos) > 3_000_000:
+        raise HTTPException(422, "La foto debe ser JPEG y pesar menos de 3 MB.")
+    carpeta = config.DATA_DIR / "fotos" / rid
+    carpeta.mkdir(parents=True, exist_ok=True)
+    seguro = re.sub(r"[^a-z0-9_]", "_", pid.lower())[:40]
+    archivo = f"{seguro}-{int(time.time())}.jpg"
+    (carpeta / archivo).write_bytes(datos)
+    anterior = (db.carta_estado(rid).get(pid) or {}).get("foto")
+    carta.marcar(rid, pid, foto=archivo)
+    if anterior and FOTO_ARCHIVO.match(anterior) and anterior != archivo:
+        (carpeta / anterior).unlink(missing_ok=True)
+    return caja_carta(rid, request)
+
+
+@app.get("/v1/foto/{rid}/{archivo}")
+def foto_plato(rid: str, archivo: str):
+    if not re.match(r"^[\w-]{1,60}$", rid) or not FOTO_ARCHIVO.match(archivo):
+        raise HTTPException(404, "no existe")
+    f = config.DATA_DIR / "fotos" / rid / archivo
+    if not f.is_file():
+        raise HTTPException(404, "no existe")
+    return Response(f.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+# ---------------- La cuenta del restaurante con Apex (su suscripción) ----------------
+@app.get("/v1/caja/{rid}/cuenta")
+def caja_cuenta(rid: str, request: Request):
+    _panel(request, rid)
+    e = cobros.estado(rid)
+    if not e:
+        return {"suscripcion": None}
+    return {"suscripcion": {k: e[k] for k in ("plan", "estado", "en_prueba", "dias", "valor", "proximo_cobro", "mensaje", "activo",
+                                              "numero_mes", "cancelar")},
+            "como_pagar": cobros.como_pagar(),
+            "pagos": [{k: x[k] for k in ("valor", "metodo", "periodo", "creado")} for x in db.pagos(rid, 12)]}
+
+
+# ---------------- Panel de cobros de Apex (solo la empresa) ----------------
+def _admin(request: Request):
+    limitar(f"admin:{ip(request)}", 60, 60)
+    fallos = _cubos[f"admin-mal:{ip(request)}"]
+    if len([t for t in fallos if time.time() - t < 900]) >= 5:
+        raise HTTPException(429, "demasiados intentos, espere 15 minutos")
+    clave = request.headers.get("x-apex-admin", "")[:80]
+    try:
+        bien = len(clave) >= 8 and orbe.pin_correcto("admin", clave)
+    except orbe.SinRanura:
+        raise HTTPException(503, "Falta la clave de administración (APEX_PIN_ADMIN en el .env de Axtra)")
+    if not bien:
+        limitar(f"admin-mal:{ip(request)}", 5, 900)
+        raise HTTPException(401, "clave incorrecta")
+
+
+def _fila_cobro(e: dict) -> dict:
+    r = config.restaurante(e["restaurante"]) or {}
+    texto = cobros.recordatorio_whatsapp(e)
+    numero = "".join(c for c in (e.get("whatsapp") or "") if c.isdigit())
+    if numero and len(numero) == 10:
+        numero = "57" + numero                  # celular colombiano sin indicativo
+    return {**{k: e[k] for k in ("restaurante", "producto", "plan", "estado", "en_prueba", "dias", "valor", "numero_mes",
+                                 "proximo_cobro", "activado", "meses_pagados", "cancelar", "whatsapp", "contacto", "notas")},
+            "nombre": r.get("nombre", e["restaurante"]), "mensaje": e["mensaje"], "recordatorio": texto,
+            "enlace_whatsapp": f"https://wa.me/{numero}?text={_quote(texto)}" if numero else ""}
+
+
+@app.get("/v1/admin/cobros")
+def admin_cobros(request: Request):
+    _admin(request)
+    filas = [_fila_cobro(cobros.estado(s["restaurante"])) for s in db.suscripciones()]
+    orden = {"pausada": 0, "vencida": 1, "por_vencer": 2, "al_dia": 3, "cancelada": 4}
+    filas.sort(key=lambda f: (orden.get(f["estado"], 9), f["proximo_cobro"]))
+    con = {f["restaurante"] for f in filas}
+    sin = [{"restaurante": rid, "nombre": r.get("nombre", rid), "producto": "domicilios" if r.get("domicilio") else "play"}
+           for rid, r in config.restaurantes().items() if rid not in con and not r.get("ejemplo")]
+    por_cobrar = sum(f["valor"] for f in filas if f["estado"] in ("vencida", "pausada", "por_vencer"))
+    return {"hoy": cobros.hoy().isoformat(), "suscripciones": filas, "sin_suscripcion": sin, "planes": cobros.PLANES,
+            "resumen": {"activos": sum(1 for f in filas if f["estado"] not in ("pausada", "cancelada")),
+                        "en_prueba": sum(1 for f in filas if f["en_prueba"]), "por_cobrar": por_cobrar,
+                        "mensual": sum(f["valor"] for f in filas if f["estado"] not in ("cancelada",) and not f["en_prueba"])}}
+
+
+class Alta(BaseModel):
+    producto: str = Field(pattern="^(play|domicilios)$")
+    activado: str = Field("", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    whatsapp: str = Field("", max_length=20)
+    contacto: str = Field("", max_length=80)
+    notas: str = Field("", max_length=300)
+    precio: int | None = Field(None, ge=0, le=10_000_000)
+    precio_promo: int | None = Field(None, ge=0, le=10_000_000)
+    promo_meses: int | None = Field(None, ge=0, le=60)
+    prueba_dias: int | None = Field(None, ge=0, le=90)
+
+
+@app.post("/v1/admin/cobros/{rid}")
+def admin_alta(rid: str, a: Alta, request: Request):
+    _admin(request)
+    if not config.restaurante(rid):
+        raise HTTPException(404, "ese restaurante no existe")
+    from datetime import date as _date
+    antes = db.suscripcion(rid)
+    if antes and antes["producto"] == a.producto and (not a.activado or a.activado == antes["activado"]):
+        # solo datos de contacto: no se toca el ciclo de cobro
+        db.guardar_suscripcion(rid, whatsapp=a.whatsapp.strip(), contacto=a.contacto.strip(), notas=a.notas.strip())
+        return _fila_cobro(cobros.estado(rid))
+    activado = _date.fromisoformat(a.activado) if a.activado else None
+    e = cobros.crear(rid, a.producto, activado, a.whatsapp.strip(), a.contacto.strip(), a.notas.strip(),
+                     a.precio, a.precio_promo, a.promo_meses, a.prueba_dias)
+    return _fila_cobro(e)
+
+
+class PagoMes(BaseModel):
+    valor: int | None = Field(None, ge=0, le=10_000_000)
+    metodo: str = Field("nequi", pattern="^(nequi|transferencia|efectivo|tarjeta|otro)$")
+    referencia: str = Field("", max_length=80)
+
+
+@app.post("/v1/admin/cobros/{rid}/pago")
+def admin_pago(rid: str, p: PagoMes, request: Request):
+    _admin(request)
+    try:
+        e = cobros.pagar(rid, p.valor, p.metodo, p.referencia.strip())
+    except ValueError as x:
+        raise HTTPException(404, str(x))
+    return _fila_cobro(e)
+
+
+@app.post("/v1/admin/cobros/{rid}/cancelar")
+def admin_cancelar(rid: str, request: Request, si: bool = True):
+    _admin(request)
+    if not db.suscripcion(rid):
+        raise HTTPException(404, "ese restaurante no tiene suscripción")
+    return _fila_cobro(cobros.cancelar(rid, si))
+
+
+@app.get("/v1/admin/cobros/{rid}/pagos")
+def admin_pagos(rid: str, request: Request):
+    _admin(request)
+    return {"pagos": db.pagos(rid, 60)}
 
 
 class Cobro(BaseModel):
@@ -922,6 +1103,11 @@ def caja_cobrar(rid: str, mesa: str, c: Cobro, request: Request):
 def creditos_fotos():
     """Autoría y licencia de las fotos libres (Wikimedia Commons) de la carta de demostración."""
     return _pagina("creditos-fotos.html")
+
+
+@app.get("/admin")
+def admin():
+    return _pagina("admin.html")
 
 
 @app.get("/caja")

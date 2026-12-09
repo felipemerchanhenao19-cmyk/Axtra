@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apex · Cobros</title>
+<meta name="theme-color" content="#0b1626">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/* Panel de cobros de Apex: quién está en prueba, a quién hay que cobrarle, registrar pagos y dar de alta restaurantes. Solo para la empresa. */
+:root {
+  --noche: #0b1626; --fondo: #060c16; --tarjeta: #121e30; --tarjeta-2: #18263b; --tinta: #eef3fa; --suave: #93a4bb;
+  --hielo: #3fd0ff; --hielo-claro: #8be9ff; --oro: #f5c26b; --verde: #43d39e; --rojo: #ff8a80; --wa: #25d366;
+  --linea: rgba(139,233,255,.14);
+  --f-titulo: "Italiana", "Didot", Georgia, serif;
+  --f-cuerpo: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: radial-gradient(90% 30% at 50% 0%, #143a66 0%, var(--noche) 70%) no-repeat, var(--noche); min-height: 100vh;
+  color: var(--tinta); font: 15px/1.45 var(--f-cuerpo); }
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; border-radius: 999px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--hielo-claro); outline-offset: 2px; }
+.envoltura { width: min(1100px, 100%); margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 18px; }
+.cabeza small { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--hielo-claro); }
+.cabeza h1 { font: 400 36px/1.05 var(--f-titulo); }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 12px 14px; }
+.cifra b { display: block; font: 400 30px/1.1 var(--f-titulo); font-variant-numeric: tabular-nums; }
+.cifra span { font-size: 12.5px; color: var(--suave); }
+.titulo-seccion { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.titulo-seccion h2 { font: 400 26px/1 var(--f-titulo); }
+.titulo-seccion span { color: var(--suave); font-size: 13px; }
+.lista { display: grid; gap: 10px; }
+.cliente { background: var(--tarjeta); border: 1px solid var(--linea); border-left: 4px solid var(--linea); border-radius: 16px; padding: 14px 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; }
+.cliente.pausada { border-left-color: var(--rojo); } .cliente.vencida { border-left-color: var(--oro); } .cliente.por_vencer { border-left-color: var(--hielo); }
+.cliente.cancelada { opacity: .6; }
+.cliente h3 { font-size: 17px; font-weight: 800; }
+.cliente .det { color: var(--suave); font-size: 13.5px; }
+.cliente .msj { font-size: 13.5px; color: #d4deea; grid-column: 1 / -1; }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+.chip.pausada { background: rgba(255,138,128,.18); color: var(--rojo); } .chip.vencida { background: rgba(245,194,107,.18); color: var(--oro); }
+.chip.por_vencer { background: rgba(63,208,255,.16); color: var(--hielo-claro); } .chip.al_dia { background: rgba(67,211,158,.16); color: var(--verde); }
+.chip.cancelada { background: rgba(147,164,187,.16); color: var(--suave); } .chip.prueba { background: rgba(139,233,255,.12); color: var(--hielo-claro); }
+.valor { text-align: right; font-variant-numeric: tabular-nums; }
+.valor b { display: block; font-size: 20px; color: var(--oro); }
+.valor small { color: var(--suave); font-size: 12.5px; }
+.acciones { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.acciones button, .acciones a { border: 1px solid var(--linea); padding: 8px 14px; font-weight: 700; font-size: 14px; border-radius: 999px; text-decoration: none; color: var(--tinta); }
+.acciones .pagar { background: var(--verde); color: #04140d; border-color: var(--verde); }
+.acciones .wa { border-color: var(--wa); color: var(--wa); }
+.vacio { color: var(--suave); font-size: 14px; padding: 14px; border: 1px dashed var(--linea); border-radius: 16px; text-align: center; }
+.sin { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 14px; padding: 10px 14px; }
+.sin small { color: var(--suave); }
+.alta-btn { background: var(--hielo); color: #04121c; font-weight: 800; padding: 8px 14px; white-space: nowrap; }
+.velo { position: fixed; inset: 0; background: rgba(3,8,15,.6); z-index: 20; }
+.hoja { position: fixed; z-index: 21; left: 50%; bottom: 0; transform: translateX(-50%); width: min(520px, 100%); max-height: 92vh; overflow: auto;
+  background: var(--tarjeta-2); border: 1px solid var(--linea); border-radius: 24px 24px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; }
+.hoja h2 { font: 400 28px/1.1 var(--f-titulo); }
+.hoja label { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
+.hoja input, .hoja select, .hoja textarea { width: 100%; background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; padding: 11px; color: var(--tinta); }
+.hoja .principal { background: var(--hielo); color: #04121c; font-weight: 800; padding: 13px; }
+.hoja .secundario { border: 1px solid var(--linea); padding: 12px; font-weight: 700; }
+.hoja .nota { font-size: 13px; color: var(--suave); }
+.login { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 14px; text-align: center; padding: 0 16px; }
+.login h1 { font: 400 40px/1 var(--f-titulo); }
+.login input { text-align: center; font-weight: 700; font-size: 20px; background: var(--tarjeta); border: 1px solid var(--linea); color: var(--tinta); border-radius: 16px; padding: 14px; }
+.login button { background: var(--hielo); color: #04121c; font-weight: 800; padding: 14px; }
+.login p { color: var(--suave); font-size: 14px; min-height: 1.4em; }
+.aviso { position: fixed; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 30; background: var(--oro); color: #2a1a02;
+  font-weight: 800; padding: 12px 18px; border-radius: 16px; width: calc(100% - 32px); max-width: 460px; text-align: center; }
+@media (max-width: 560px) { .cliente { grid-template-columns: 1fr; } .valor { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <h1>Cobros</h1>
+  <p>Clave de administración de Apex.</p>
+  <input id="clave" type="password" autocomplete="off" aria-label="Clave">
+  <button id="entrar">Entrar</button>
+  <p id="msg-login"></p>
+</div>
+
+<main class="envoltura" id="app" hidden>
+  <header class="cabeza"><small>Apex Corporation</small><h1>Cobros y suscripciones</h1></header>
+  <section class="cifras" id="cifras" aria-label="Resumen"></section>
+  <section class="lista" aria-labelledby="t-clientes">
+    <div class="titulo-seccion"><h2 id="t-clientes">Restaurantes</h2><span>primero los que hay que cobrar</span></div>
+    <div class="lista" id="clientes"></div>
+  </section>
+  <section class="lista" aria-labelledby="t-sin" id="zona-sin">
+    <div class="titulo-seccion"><h2 id="t-sin">Sin suscripción</h2><span>restaurantes configurados que todavía no tienen cobro</span></div>
+    <div class="lista" id="sin"></div>
+  </section>
+</main>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plata = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
+const fecha = (iso) => new Date(iso + "T12:00:00-05:00").toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" });
+const ESTADO = { pausada: "Pausado", vencida: "Vencido (en gracia)", por_vencer: "Por vencer", al_dia: "Al día", cancelada: "Cancelado" };
+let CLAVE = "", datos = null;
+try { CLAVE = sessionStorage.getItem("apex-admin") || ""; } catch {}
+
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, { method: cuerpo ? "POST" : "GET", headers: { "X-Apex-Admin": CLAVE, "Content-Type": "application/json" },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(typeof d.detail === "string" ? d.detail : `error ${r.status}`), { status: r.status });
+  return d;
+}
+function aviso(t) { const a = document.createElement("div"); a.className = "aviso"; a.textContent = t; document.body.append(a); setTimeout(() => a.remove(), 3500); }
+function pedirClave(msg) { $("#app").hidden = true; $("#login").hidden = false; $("#msg-login").textContent = msg || ""; $("#clave").focus(); }
+$("#entrar").onclick = () => { CLAVE = $("#clave").value.trim(); try { sessionStorage.setItem("apex-admin", CLAVE); } catch {} cargar(); };
+$("#clave").onkeydown = (e) => { if (e.key === "Enter") $("#entrar").click(); };
+
+async function cargar() {
+  if (!CLAVE) return pedirClave("");
+  try { datos = await api("/v1/admin/cobros"); }
+  catch (e) { return e.status === 401 || e.status === 429 ? pedirClave(e.message) : aviso(e.message); }
+  $("#login").hidden = true; $("#app").hidden = false;
+  pintar();
+}
+
+function pintar() {
+  const r = datos.resumen;
+  $("#cifras").innerHTML = [[r.activos, "restaurantes activos"], [r.en_prueba, "en prueba gratis"], [plata(r.por_cobrar), "por cobrar ahora"],
+    [plata(r.mensual), "ingreso mensual (sin pruebas)"]].map(([v, t]) => `<div class="cifra"><b>${v}</b><span>${t}</span></div>`).join("");
+  $("#clientes").innerHTML = datos.suscripciones.length ? datos.suscripciones.map((f) => `
+    <article class="cliente ${f.estado}">
+      <div><h3>${esc(f.nombre)}<span class="chip ${f.estado}">${ESTADO[f.estado] || f.estado}</span>${f.en_prueba ? `<span class="chip prueba">Prueba gratis</span>` : ""}${f.cancelar ? `<span class="chip cancelada">Cancela al final del mes</span>` : ""}</h3>
+        <p class="det">${esc(f.plan)} · mes ${f.numero_mes} · ${f.contacto ? esc(f.contacto) + " · " : ""}${f.whatsapp ? esc(f.whatsapp) : "sin WhatsApp"}</p></div>
+      <div class="valor"><b>${plata(f.valor)}</b><small>${f.estado === "cancelada" ? "terminó el" : f.en_prueba ? "primer cobro" : "cobro"} ${fecha(f.proximo_cobro)}</small></div>
+      ${f.mensaje ? `<p class="msj">${esc(f.mensaje)}</p>` : ""}
+      <div class="acciones">
+        <button class="pagar" data-pagar="${esc(f.restaurante)}">Registrar pago</button>
+        ${f.enlace_whatsapp ? `<a class="wa" href="${esc(f.enlace_whatsapp)}" target="_blank" rel="noopener">WhatsApp: recordar</a>` : `<button data-copiar="${esc(f.restaurante)}">Copiar recordatorio</button>`}
+        <button data-pagos="${esc(f.restaurante)}">Pagos</button>
+        <button data-editar="${esc(f.restaurante)}">Editar</button>
+        <button data-cancelar="${esc(f.restaurante)}" data-si="${f.cancelar ? 0 : 1}">${f.cancelar ? "Quitar cancelación" : "Cancelar"}</button>
+      </div>
+    </article>`).join("") : `<p class="vacio">Todavía no hay restaurantes con suscripción. Dé de alta uno abajo.</p>`;
+  $("#zona-sin").hidden = !datos.sin_suscripcion.length;
+  $("#sin").innerHTML = datos.sin_suscripcion.map((s) => `<div class="sin"><div><b>${esc(s.nombre)}</b><br><small>${esc(s.restaurante)} · ${s.producto === "play" ? "Apex Play" : "Apex Domicilios"}</small></div>
+    <button class="alta-btn" data-alta="${esc(s.restaurante)}" data-producto="${s.producto}">Dar de alta</button></div>`).join("");
+}
+
+/* ---------- Hojas: alta, pago ---------- */
+function cerrar() { document.querySelectorAll(".velo, .hoja").forEach((e) => e.remove()); }
+function hoja(html) {
+  cerrar();
+  const v = document.createElement("div"); v.className = "velo"; v.onclick = cerrar;
+  const h = document.createElement("div"); h.className = "hoja"; h.setAttribute("role", "dialog"); h.innerHTML = html;
+  document.body.append(v, h); return h;
+}
+function hojaAlta(rid, producto, f) {
+  const plan = datos.planes[producto];
+  const h = hoja(`<h2>${f ? "Editar" : "Dar de alta"}: ${esc(f ? f.nombre : (datos.sin_suscripcion.find((s) => s.restaurante === rid) || {}).nombre || rid)}</h2>
+    <label>Producto<select id="a-producto"><option value="play">Apex Play</option><option value="domicilios">Apex Domicilios</option></select></label>
+    <label>Fecha de activación<input id="a-activado" type="date"></label>
+    <label>WhatsApp del restaurante<input id="a-wa" inputmode="tel" maxlength="20" placeholder="300 123 4567"></label>
+    <label>Persona de contacto<input id="a-contacto" maxlength="80"></label>
+    <label>Notas<textarea id="a-notas" maxlength="300" rows="2"></textarea></label>
+    <p class="nota" id="a-resumen"></p>
+    ${f ? `<p class="nota">Cambiar solo el contacto no afecta los cobros. Cambiar el producto o la fecha de activación reinicia el ciclo de cobro desde esa fecha (los pagos ya registrados quedan en el historial).</p>` : ""}
+    <button class="principal" id="a-guardar">${f ? "Guardar" : "Dar de alta"}</button><button class="secundario" id="a-cerrar">Cancelar</button>`);
+  const hoyIso = datos.hoy;
+  $("#a-producto", h).value = producto; $("#a-activado", h).value = f ? f.activado : hoyIso;
+  if (f) { $("#a-wa", h).value = f.whatsapp || ""; $("#a-contacto", h).value = f.contacto || ""; $("#a-notas", h).value = f.notas || ""; }
+  const resumen = () => { const p = datos.planes[$("#a-producto", h).value];
+    $("#a-resumen", h).textContent = p.precio_promo ? `${plata(p.precio_promo)} al mes durante ${p.promo_meses} meses (lanzamiento), luego ${plata(p.precio)}. Primer cobro el día de activación.`
+      : `${plata(p.precio)} al mes. ${p.prueba_dias ? `Primer mes gratis: el primer cobro es ${p.prueba_dias} días después de activar.` : ""}`; };
+  $("#a-producto", h).onchange = resumen; resumen();
+  $("#a-cerrar", h).onclick = cerrar;
+  $("#a-guardar", h).onclick = async (e) => { e.target.disabled = true;
+    try { await api(`/v1/admin/cobros/${encodeURIComponent(rid)}`, { producto: $("#a-producto", h).value, activado: $("#a-activado", h).value,
+        whatsapp: $("#a-wa", h).value, contacto: $("#a-contacto", h).value, notas: $("#a-notas", h).value });
+      cerrar(); aviso("Listo: suscripción guardada."); cargar(); }
+    catch (x) { aviso(x.message); e.target.disabled = false; } };
+}
+function hojaPago(f) {
+  const h = hoja(`<h2>Pago de ${esc(f.nombre)}</h2>
+    <p class="nota">Mes ${f.numero_mes} de ${esc(f.plan)}. Al registrarlo, el próximo cobro pasa al mes siguiente y, si estaba pausado, el servicio se reactiva al momento.</p>
+    <label>Valor recibido<input id="p-valor" inputmode="numeric" value="${f.valor}"></label>
+    <label>Forma de pago<select id="p-metodo"><option value="nequi">Nequi</option><option value="transferencia">Transferencia</option>
+      <option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta / enlace de pago</option><option value="otro">Otro</option></select></label>
+    <label>Referencia (opcional)<input id="p-ref" maxlength="80" placeholder="Número de comprobante"></label>
+    <button class="principal" id="p-guardar">Registrar pago</button><button class="secundario" id="p-cerrar">Cancelar</button>`);
+  $("#p-cerrar", h).onclick = cerrar;
+  $("#p-guardar", h).onclick = async (e) => { e.target.disabled = true;
+    try { const r = await api(`/v1/admin/cobros/${encodeURIComponent(f.restaurante)}/pago`, { valor: +String($("#p-valor", h).value).replace(/\D/g, "") || null,
+        metodo: $("#p-metodo", h).value, referencia: $("#p-ref", h).value });
+      cerrar(); aviso(`Pago registrado. Próximo cobro: ${fecha(r.proximo_cobro)}.`); cargar(); }
+    catch (x) { aviso(x.message); e.target.disabled = false; } };
+}
+async function hojaPagos(f) {
+  let p; try { p = await api(`/v1/admin/cobros/${encodeURIComponent(f.restaurante)}/pagos`); } catch (x) { return aviso(x.message); }
+  const h = hoja(`<h2>Pagos de ${esc(f.nombre)}</h2>${p.pagos.length ? p.pagos.map((x) => `<div class="sin"><div><b>${plata(x.valor)}</b> · ${esc(x.metodo)}<br>
+    <small>${esc(x.periodo)}${x.referencia ? " · " + esc(x.referencia) : ""}</small></div><small>${new Date(x.creado * 1000).toLocaleDateString("es-CO", { timeZone: "America/Bogota" })}</small></div>`).join("")
+    : `<p class="vacio">Todavía no hay pagos registrados.</p>`}<button class="secundario" id="x-cerrar">Cerrar</button>`);
+  $("#x-cerrar", h).onclick = cerrar;
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || !datos) return;
+  const fila = (rid) => datos.suscripciones.find((f) => f.restaurante === rid);
+  if (b.dataset.alta) return hojaAlta(b.dataset.alta, b.dataset.producto);
+  if (b.dataset.editar) { const f = fila(b.dataset.editar); return hojaAlta(f.restaurante, f.producto, f); }
+  if (b.dataset.pagar) return hojaPago(fila(b.dataset.pagar));
+  if (b.dataset.pagos) return hojaPagos(fila(b.dataset.pagos));
+  if (b.dataset.copiar) { const t = fila(b.dataset.copiar).recordatorio;
+    try { await navigator.clipboard.writeText(t); aviso("Recordatorio copiado."); } catch { aviso(t); } return; }
+  if (b.dataset.cancelar) { b.disabled = true;
+    try { await api(`/v1/admin/cobros/${encodeURIComponent(b.dataset.cancelar)}/cancelar?si=${b.dataset.si === "1"}`, {});
+      aviso(b.dataset.si === "1" ? "Cancelación programada: sigue activo hasta el final del mes pagado." : "Cancelación quitada."); cargar(); }
+    catch (x) { aviso(x.message); b.disabled = false; } }
+});
+
+cargar();
+setInterval(() => { if (datos && !document.querySelector(".hoja")) cargar(); }, 60000);
+</script>
+</body>
+</html>
