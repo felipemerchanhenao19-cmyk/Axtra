@@ -8,7 +8,7 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from servidor.apex import app as apex_app, carta, config, db, orbe
+from servidor.apex import app as apex_app, carta, cobros, config, db, orbe
 
 ORIGEN = {"Origin": "https://api.axtra.chat"}
 PIN = {"X-Apex-Pin": "4321"}
@@ -84,7 +84,7 @@ def c(axtra, monkeypatch):
     original = config.restaurante
     monkeypatch.setattr(config, "restaurante", lambda rid: {**original(rid), "ejemplo": False} if original(rid) else None)
     con = db.conn()
-    for t in ("mesas", "sesiones", "pedidos", "llamadas", "consumos", "carta_estado"):
+    for t in ("mesas", "sesiones", "pedidos", "llamadas", "consumos", "carta_estado", "platos_nuevos", "suscripciones", "pagos"):
         con.execute(f"DELETE FROM {t}")
     con.commit()
     for f in config.AUDIO_DIR.glob("*.mp3"):
@@ -834,7 +834,7 @@ def test_la_caja_marca_agotado_y_vuelve_a_las_4_am(c, monkeypatch):
 
 
 def test_menu_del_dia_desde_la_caja(c):
-    assert c.post("/v1/caja/demo/carta/ajiaco", json={"descripcion": "otra cosa"}, headers=PIN).status_code == 422
+    assert c.post("/v1/caja/demo/carta/no-existe", json={"descripcion": "otra cosa"}, headers=PIN).status_code == 404
     r = c.post("/v1/caja/demo/carta/ejecutivo", json={"descripcion": "Sopa de arroz, pollo sudado y jugo de mora", "precio": 21000},
                headers=PIN).json()
     e = next(p for p in r["platos"] if p["id"] == "ejecutivo")
@@ -876,3 +876,123 @@ def test_la_demo_tiene_fotos_reales_con_credito(c):
             assert c.get(p["foto"]).status_code == 200
     assert m["creditos_fotos"] == "/creditos-fotos" and c.get("/creditos-fotos").status_code == 200
     assert c.get("/v1/menu/domicilios").json()["creditos_fotos"] == "/creditos-fotos"
+
+
+
+# ---------- Suscripciones: cobro mensual, prueba gratis y pausa automática ----------
+
+ADMIN = {"X-Apex-Admin": "clave-de-apex-2030"}
+
+
+def febrero(dia):
+    return datetime(2030, 2, dia, 10, 0, tzinfo=carta.COLOMBIA)
+
+
+@pytest.fixture
+def admin(monkeypatch):
+    original = orbe.pin_correcto
+    monkeypatch.setattr(orbe, "pin_correcto", lambda rid, pin: pin == ADMIN["X-Apex-Admin"] if rid == "admin" else original(rid, pin))
+
+
+def test_meses_y_precio_de_lanzamiento():
+    from datetime import date
+    assert cobros.sumar_mes(date(2030, 1, 31)) == date(2030, 2, 28) and cobros.sumar_mes(date(2030, 12, 15)) == date(2031, 1, 15)
+    s = {"precio": 180000, "precio_promo": 150000, "promo_meses": 12}
+    assert cobros.valor_mes(s, 1) == 150000 and cobros.valor_mes(s, 12) == 150000 and cobros.valor_mes(s, 13) == 180000
+
+
+def test_apex_play_cobro_recordatorio_y_pausa(c, monkeypatch):
+    e = cobros.crear("demo", "play")                                          # 7 de enero de 2030: se paga el primer mes
+    assert e["proximo_cobro"] == "2030-01-07" and e["valor"] == 150000 and e["estado"] == "por_vencer" and e["activo"]
+    assert e["mensaje"] == "Su mensualidad de $150.000 vence hoy. Tiene hasta el 12 de enero para pagarla."
+    e = cobros.pagar("demo", metodo="nequi")
+    assert e["proximo_cobro"] == "2030-02-07" and e["meses_pagados"] == 1 and e["estado"] == "al_dia"
+    monkeypatch.setattr(carta, "ahora", lambda: febrero(3))   # 3 de febrero
+    e = cobros.estado("demo")
+    assert e["estado"] == "por_vencer" and "vence el 7 de febrero" in e["mensaje"]
+    monkeypatch.setattr(carta, "ahora", lambda: febrero(12))  # 12 de febrero
+    assert cobros.estado("demo")["estado"] == "vencida" and cobros.activo("demo")          # 5 días de gracia
+    monkeypatch.setattr(carta, "ahora", lambda: febrero(13))  # 13 de febrero
+    assert cobros.estado("demo")["estado"] == "pausada" and not cobros.activo("demo")
+    assert c.get("/v1/menu/demo").json()["pausado"] is True
+    assert sesion(c, "4").status_code == 423                                  # la mesa no toma pedidos
+    e = cobros.pagar("demo")                                                  # paga: se reactiva al momento
+    assert e["activo"] and e["proximo_cobro"] == "2030-03-07" and not c.get("/v1/menu/demo").json()["pausado"]
+
+
+def test_doce_meses_de_lanzamiento_y_luego_precio_normal(c):
+    cobros.crear("demo", "play")
+    for _ in range(12):
+        cobros.pagar("demo")
+    e = cobros.estado("demo")
+    assert e["numero_mes"] == 13 and e["valor"] == 180000
+    assert sum(p["valor"] for p in db.pagos("demo")) == 12 * 150000
+
+
+def test_domicilios_primer_mes_gratis(c, monkeypatch):
+    e = cobros.crear("domicilios", "domicilios")
+    assert e["en_prueba"] and e["proximo_cobro"] == "2030-02-06" and e["valor"] == 120000 and e["activo"]
+    assert e["mensaje"].startswith("Prueba gratis: le quedan 30 días")
+    monkeypatch.setattr(carta, "ahora", lambda: febrero(12))  # 12 de febrero
+    assert cobros.estado("domicilios")["estado"] == "pausada"
+    assert c.post("/v1/sesion", json={"restaurante": "domicilios", "mesa": "domicilio"}, headers=ORIGEN).status_code == 423
+
+
+def test_cancelar_sin_permanencia(c, monkeypatch):
+    cobros.crear("demo", "play"); cobros.pagar("demo")
+    assert cobros.cancelar("demo")["activo"]                                  # sigue hasta el final del mes pagado
+    monkeypatch.setattr(carta, "ahora", lambda: febrero(7))   # 7 de febrero
+    e = cobros.estado("demo")
+    assert e["estado"] == "cancelada" and not e["activo"]
+
+
+def test_panel_de_cobros_de_apex(c, admin):
+    assert c.get("/v1/admin/cobros").status_code == 401
+    assert c.get("/v1/admin/cobros", headers={"X-Apex-Admin": "otra-clave-x"}).status_code == 401
+    r = c.post("/v1/admin/cobros/domicilios", json={"producto": "domicilios", "whatsapp": "300 123 4567", "contacto": "Ana"}, headers=ADMIN)
+    assert r.status_code == 200 and r.json()["en_prueba"] and "wa.me/573001234567?text=" in r.json()["enlace_whatsapp"]
+    lista = c.get("/v1/admin/cobros", headers=ADMIN).json()
+    assert [f["restaurante"] for f in lista["suscripciones"]] == ["domicilios"] and lista["resumen"]["en_prueba"] == 1
+    assert "domicilios" not in {f["restaurante"] for f in lista["sin_suscripcion"]}
+    r = c.post("/v1/admin/cobros/domicilios/pago", json={"metodo": "nequi", "referencia": "M123"}, headers=ADMIN).json()
+    assert r["meses_pagados"] == 1 and r["proximo_cobro"] == "2030-03-06"
+    assert c.get("/v1/admin/cobros/domicilios/pagos", headers=ADMIN).json()["pagos"][0]["valor"] == 120000
+    cuenta = c.get("/v1/caja/domicilios/cuenta", headers=PIN).json()          # el restaurante ve su cuenta en la caja
+    assert cuenta["suscripcion"]["estado"] == "al_dia" and cuenta["pagos"][0]["metodo"] == "nequi"
+    assert c.get("/admin").status_code == 200
+
+
+# ---------- El restaurante edita su carta desde la caja ----------
+
+def test_editar_precio_nombre_y_ocultar(c, axtra):
+    r = c.post("/v1/caja/demo/carta/ajiaco", json={"precio": 34000, "nombre": "Ajiaco de la abuela", "descripcion": "Con pollo y guascas"},
+               headers=PIN)
+    assert r.status_code == 200
+    aj = plato(c, "ajiaco")
+    assert aj["precio"] == 34000 and aj["nombre"] == "Ajiaco de la abuela" and aj["descripcion"] == "Con pollo y guascas"
+    assert plato(c, "ajiaco", idioma="en")["nombre"] == "Ajiaco de la abuela"   # lo escrito por el restaurante manda
+    c.post("/v1/caja/demo/carta/cafe", json={"oculto": True}, headers=PIN)
+    assert "cafe" not in {p["id"] for p in c.get("/v1/menu/demo").json()["menu"]}
+    caja = c.get("/v1/caja/demo/carta", headers=PIN).json()
+    assert next(p for p in caja["platos"] if p["id"] == "cafe")["oculto"] is True   # en la caja sigue, para volver a mostrarlo
+    s = sesion(c, "4").json()
+    axtra.guion = [texto("Con gusto.")]
+    turno(c, s)
+    sistema = [kw for ruta, kw in axtra.llamadas if ruta == "/pensar"][-1]["sistema"]
+    assert "Ajiaco de la abuela" in sistema and "34 mil pesos" in sistema and "id=cafe" not in sistema
+
+
+def test_agregar_plato_y_foto(c):
+    r = c.post("/v1/caja/demo/carta-nuevo", json={"grupo": "Postres", "nombre": "Brevas con arequipe", "precio": 9000}, headers=PIN)
+    pid = r.json()["nuevo"]
+    m = c.get("/v1/menu/demo").json()["menu"]
+    ids = [p["id"] for p in m]
+    assert pid in ids and ids.index(pid) == max(i for i, p in enumerate(m) if p["grupo"] == "Postres")   # al final de su sección
+    jpeg = b"\xff\xd8\xff\xe0" + b"0" * 2000
+    assert c.post(f"/v1/caja/demo/carta/{pid}/foto", content=b"no es foto", headers=PIN).status_code == 422
+    assert c.post(f"/v1/caja/demo/carta/{pid}/foto", content=jpeg, headers=PIN).status_code == 200
+    foto = next(p for p in c.get("/v1/menu/demo").json()["menu"] if p["id"] == pid)["foto"]
+    g = c.get(foto)
+    assert g.status_code == 200 and g.content == jpeg and g.headers["content-type"] == "image/jpeg"
+    assert c.get("/v1/foto/demo/..%2F..%2Forbes.db").status_code == 404
+    assert c.post("/v1/caja/demo/carta/ajiaco", json={"precio": 1}).status_code == 401      # sin PIN no se cambia nada

@@ -60,8 +60,20 @@ def _inicio_jornada(momento: datetime) -> float:
     return corte.timestamp()
 
 
-def aplicar(r: dict, momento: datetime | None = None) -> dict:
-    """El restaurante con la carta de este momento: disponible o no (y por qué), promociones y menú del día."""
+def _con_platos_nuevos(r: dict) -> list:
+    """Los platos que el restaurante agregó desde la caja van al final de su sección."""
+    base = [dict(p) for p in r["menu"]]
+    for n in db.platos_nuevos(r["id"]):
+        nuevo = {"id": n["id"], "grupo": n["grupo"], "nombre": n["nombre"], "descripcion": n["descripcion"], "precio": n["precio"],
+                 "propio": True}
+        ultimo = max((i for i, p in enumerate(base) if p.get("grupo", "") == n["grupo"]), default=len(base) - 1)
+        base.insert(ultimo + 1, nuevo)
+    return base
+
+
+def aplicar(r: dict, momento: datetime | None = None, incluir_ocultos: bool = False) -> dict:
+    """El restaurante con la carta de este momento: disponible o no (y por qué), promociones, menú del día y los cambios que el
+    restaurante hizo desde la caja (precios, textos, fotos, platos nuevos u ocultos)."""
     if not r or not r.get("menu"):
         return r
     momento = momento or ahora()
@@ -71,14 +83,30 @@ def aplicar(r: dict, momento: datetime | None = None) -> dict:
     promos = [p for p in (r.get("promos") or []) if en_horario(p.get("horario", ""), momento)]
     precios_promo = {pid: (precio, p.get("nombre", "")) for p in promos for pid, precio in (p.get("precios") or {}).items()}
     menu = []
-    for p in r["menu"]:
-        p = dict(p)
+    for p in _con_platos_nuevos(r):
         e = estado.get(p["id"]) or {}
+        if e.get("oculto"):
+            if not incluir_ocultos:
+                continue
+            p["oculto"] = True
         p["seccion"] = p.get("grupo", "")          # la sección en el idioma original (para el dibujo del plato)
-        if p.get("del_dia") and e.get("descripcion") and (e.get("actualizado") or 0) >= jornada - 86400 * 6:
-            p["descripcion"], p["del_dia_editado"] = e["descripcion"], True
+        if p.get("del_dia"):
+            if e.get("descripcion") and (e.get("actualizado") or 0) >= jornada - 86400 * 6:
+                p["descripcion"], p["del_dia_editado"] = e["descripcion"], True
+                if e.get("precio"):
+                    p["precio"] = e["precio"]
+        else:                                        # cambios permanentes hechos por el restaurante
+            if e.get("nombre"):
+                p["nombre"], p["texto_propio"] = e["nombre"], True
+            if e.get("descripcion"):
+                p["descripcion"], p["texto_propio"] = e["descripcion"], True
             if e.get("precio"):
                 p["precio"] = e["precio"]
+                p.pop("antes", None); p.pop("oferta", None)
+        if p.get("propio"):
+            p["texto_propio"] = True
+        if e.get("foto"):
+            p["foto"], p["foto_completa"] = f"/v1/foto/{r['id']}/{e['foto']}", False
         horario = p.get("horario") or horarios.get(p.get("grupo", ""), "")
         p["horario"], p["horario_texto"] = horario, (hora_bonita(horario) if horario else "")
         if (e.get("agotado") or 0) >= jornada:
@@ -94,5 +122,6 @@ def aplicar(r: dict, momento: datetime | None = None) -> dict:
     return {**r, "menu": menu, "hora_local": momento.strftime("%H:%M"), "promos_activas": [p.get("nombre", "") for p in promos]}
 
 
-def marcar(rid: str, pid: str, agotado: bool | None = None, descripcion: str | None = None, precio: float | None = None):
-    db.guardar_carta_estado(rid, pid, agotado, descripcion, precio, ahora().timestamp())
+def marcar(rid: str, pid: str, agotado: bool | None = None, descripcion: str | None = None, precio: float | None = None,
+           nombre: str | None = None, oculto: bool | None = None, foto: str | None = None):
+    db.guardar_carta_estado(rid, pid, agotado, descripcion, precio, ahora().timestamp(), nombre=nombre, oculto=oculto, foto=foto)

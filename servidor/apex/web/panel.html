@@ -33,6 +33,10 @@ button.prim { background:var(--c2); color:#04121c; border:0; font-weight:600; }
 .etq.cambio { background:var(--warn); }
 .estrellas { color:#f5b301; letter-spacing:2px; } .estrellas i { color:#3a4456; font-style:normal; }
 .resena.baja { border-color:var(--bad); }
+.cuenta { margin:10px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#10233a; font-size:14px; display:grid; gap:4px; }
+.cuenta.vencida, .cuenta.por_vencer { background:#3a2c10; border-color:var(--warn); }
+.cuenta.pausada, .cuenta.cancelada { background:#3d1414; border-color:var(--bad); }
+.cuenta a, .enlace-carta { color:var(--c2); font-weight:700; }
 .alerta-alergia { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #5a1414; color: #ffd6d6; font-weight: 700; }
 </style>
 </head>
@@ -45,6 +49,8 @@ button.prim { background:var(--c2); color:#04121c; border:0; font-weight:600; }
 </div>
 <div id="app" hidden>
   <div class="fila"><h1 id="titulo"></h1><span class="muted" id="uso"></span></div>
+  <div class="cuenta" id="cuenta" hidden role="status"></div>
+  <p class="muted"><a class="enlace-carta" id="enlace-carta" href="#">Carta y fotos: cambiar precios, agotados, fotos y platos →</a></p>
   <div id="zona-mesas">
     <h2>Mesas · toque para abrir o cerrar</h2>
     <div class="mesas" id="mesas"></div>
@@ -86,8 +92,20 @@ function domicilio(p) {
     <div class="dom-botones"><a class="wa" href="https://wa.me/${wa(e.telefono)}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a>
       <a href="tel:${esc(e.telefono)}">Llamar</a></div></div>`;
 }
+let cuentaVista = false;
+async function verCuenta() {
+  const r = await fetch(`/v1/caja/${encodeURIComponent(R)}/cuenta`, { headers: { "X-Apex-Pin": PIN } }).catch(() => null);
+  const c = r && r.ok ? await r.json() : null, s = c && c.suscripcion, el = $("#cuenta");
+  if (!s || !s.mensaje) { el.hidden = true; return; }
+  const p = c.como_pagar || {}, cobrar = ["por_vencer", "vencida", "pausada"].includes(s.estado) && !(s.en_prueba && s.dias > 5);
+  el.className = "cuenta " + s.estado; el.hidden = false;
+  el.innerHTML = `<span>${esc(s.mensaje)}</span>` + (cobrar && p.nequi ? `<span>Pague por <b>Nequi al ${esc(p.nequi)}</b>${p.titular ? ` (${esc(p.titular)})` : ""}.</span>` : "")
+    + (cobrar && p.enlace ? `<a href="${esc(p.enlace)}" target="_blank" rel="noopener">Pagar en línea</a>` : "")
+    + (cobrar && p.whatsapp ? `<a href="https://wa.me/${esc(p.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>` : "");
+}
 async function cargar() {
   const d = await api(""); moneda = d.moneda;
+  if (!cuentaVista) { cuentaVista = true; verCuenta(); setInterval(verCuenta, 600000); $("#enlace-carta").href = `/caja?r=${encodeURIComponent(R)}`; }
   $("#login").hidden = true; $("#app").hidden = false; $("#titulo").textContent = d.restaurante + (d.domicilio ? " · Domicilios" : "");
   $("#zona-mesas").hidden = !d.mesas.length;
   // Suena cuando entra un pedido nuevo y cuando un cliente cambia o cancela el suyo

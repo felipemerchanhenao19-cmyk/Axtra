@@ -150,11 +150,31 @@ details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px
 /* carta de hoy */
 .carta-caja { display: grid; gap: 16px; }
 @media (min-width: 900px) { .carta-caja { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-.fila-plato { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.fila-plato { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); }
 .fila-plato:last-child { border-bottom: 0; }
 .fila-plato b { display: block; font-weight: 700; }
 .fila-plato small { color: var(--suave); font-size: 12.5px; }
 .fila-plato.agotado b { text-decoration: line-through; opacity: .6; }
+.fila-plato.oculto { opacity: .5; }
+.mini-foto { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--tarjeta-2); display: grid; place-items: center; font-size: 22px; }
+.botones-plato { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) { .fila-plato { grid-template-columns: 52px minmax(0, 1fr); } .botones-plato { grid-column: 2; justify-content: flex-start; } }
+.boton-editar { border: 1px solid var(--linea); color: var(--tinta); font-weight: 700; padding: 8px 14px; white-space: nowrap; }
+.agregar-plato { background: var(--hielo); color: #04121c; font-weight: 800; padding: 11px 18px; justify-self: start; }
+.editor { display: grid; gap: 12px; }
+.editor label { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
+.editor input, .editor textarea, .editor select { width: 100%; background: var(--fondo); border: 1px solid var(--linea); color: var(--tinta); border-radius: 12px; padding: 10px; font: inherit; }
+.editor textarea { min-height: 70px; resize: vertical; }
+.editor .foto-grande { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--tarjeta); }
+.editor .sin-foto { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; border: 1px dashed var(--linea); display: grid; place-items: center; color: var(--suave); font-size: 14px; text-align: center; padding: 16px; }
+.editor .elegir-foto { border: 1px solid var(--hielo); color: var(--hielo-claro); font-weight: 700; padding: 11px; text-align: center; border-radius: 999px; cursor: pointer; }
+.editor .guardar { background: var(--hielo); color: #04121c; font-weight: 800; padding: 13px; }
+.editor .nota { font-size: 12.5px; color: var(--suave); }
+/* aviso de la mensualidad */
+.cuenta { border-radius: 16px; padding: 12px 14px; font-size: 14.5px; display: grid; gap: 6px; border: 1px solid var(--linea); background: rgba(63,208,255,.08); color: #d7ecfa; }
+.cuenta.vencida, .cuenta.por_vencer { background: rgba(245,194,107,.12); border-color: rgba(245,194,107,.5); color: #f8e3bb; }
+.cuenta.pausada, .cuenta.cancelada { background: rgba(255,138,128,.14); border-color: var(--rojo); color: #ffd9d4; }
+.cuenta b { color: var(--tinta); } .cuenta a { color: var(--hielo-claro); font-weight: 700; }
 .chip-estado { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
 .chip-estado.si { background: rgba(67,211,158,.16); color: var(--verde); } .chip-estado.no { background: rgba(255,138,128,.16); color: var(--rojo); }
 .chip-estado.hora { background: rgba(147,164,187,.16); color: var(--suave); } .chip-estado.promo { background: rgba(255,93,143,.18); color: #ff9dbb; }
@@ -197,6 +217,8 @@ details.servidos summary { cursor: pointer; color: var(--suave); font-size: 14px
       <button class="sonido apagado" id="sonido">🔕 Activar avisos</button>
     </div>
   </header>
+
+  <div class="cuenta" id="cuenta" hidden role="status"></div>
 
   <p class="demo" id="demo" hidden>Así ve el restaurante lo que piden sus clientes. Abra el menú en otro celular
     (<a id="enlace-menu" target="_blank" rel="noopener">menú de la mesa 4</a>), pida algo o toque «Mesero», y mírelo llegar aquí.</p>
@@ -302,6 +324,7 @@ async function cargar() {
     $("#en-vivo").classList.add("caido"); $("#en-vivo").textContent = "Sin conexión"; return;
   }
   $("#en-vivo").classList.remove("caido"); $("#en-vivo").textContent = "En vivo";
+  if ($("#app").hidden) { verCuenta(); setInterval(verCuenta, 600000); }
   $("#login").hidden = true; $("#app").hidden = false;
   moneda = datos.moneda; $("#nombre").textContent = datos.restaurante; document.title = datos.restaurante + " · Caja";
   if (datos.ejemplo) { $("#demo").hidden = false; $("#enlace-menu").href = `/demo?mesa=${encodeURIComponent((datos.mesas[3] || datos.mesas[0] || {}).mesa || "1")}`; }
@@ -389,6 +412,8 @@ document.addEventListener("click", async (e) => {
     $("#vista-carta").hidden = vista !== "carta";
     $("#cifras").hidden = vista === "historial" || vista === "carta"; if (vista === "historial") verHistorial(); if (vista === "carta") verCarta(); return; }
   if (b.dataset.acabo) return cambiarCarta(b, b.dataset.acabo, { agotado: b.dataset.valor === "1" });
+  if (b.dataset.editar) return editarPlato(b.dataset.editar);
+  if (b.id === "agregar-plato") return agregarPlato();
   if (b.id === "guardar-dia") return cambiarCarta(b, b.dataset.plato, { descripcion: $("#dia-desc").value.trim(),
     ...($("#dia-precio").value ? { precio: Math.round(+$("#dia-precio").value) } : {}) }, "Menú del día guardado: el orbe ya lo sabe.");
   if (b.dataset.dia) return verHistorial(b.dataset.dia);
@@ -445,6 +470,107 @@ async function cambiarCarta(b, plato, cambio, ok) {
 async function verCarta() {
   try { pintarCarta(await api(`/v1/caja/${encodeURIComponent(R)}/carta`)); } catch (e) { aviso(e.message); }
 }
+let cartaDatos = null;
+/* Editar un plato: nombre, descripción, precio, foto (se achica en el celular antes de subirla) y ocultarlo de la carta. */
+function abrirHoja(html) {
+  cerrarHoja();
+  const velo = document.createElement("div"); velo.className = "velo"; velo.onclick = cerrarHoja;
+  const hoja = document.createElement("div"); hoja.className = "hoja"; hoja.setAttribute("role", "dialog"); hoja.innerHTML = html;
+  document.body.append(velo, hoja); return hoja;
+}
+async function achicarFoto(archivo) {
+  const img = await createImageBitmap(archivo, { imageOrientation: "from-image" }).catch(() => null);
+  if (!img) throw new Error("No se pudo leer la foto. Pruebe con otra (JPG o PNG).");
+  const lado = 1280, k = Math.min(1, lado / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+  return await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85));
+}
+async function subirFoto(pid, archivo) {
+  const blob = await achicarFoto(archivo);
+  const r = await fetch(`/v1/caja/${encodeURIComponent(R)}/carta/${encodeURIComponent(pid)}/foto`,
+    { method: "POST", headers: { "X-Apex-Pin": PIN, "Content-Type": "image/jpeg" }, body: blob });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "No se pudo subir la foto.");
+  return d;
+}
+function editarPlato(pid) {
+  const p = cartaDatos.platos.find((x) => x.id === pid); if (!p) return;
+  const hoja = abrirHoja(`<h2>${esc(p.nombre)}</h2>
+    <div class="editor">
+      ${p.foto ? `<img class="foto-grande" id="ed-foto" src="${esc(p.foto)}" alt="">` : `<div class="sin-foto" id="ed-foto">Sin foto. Tómela de frente y un poco desde arriba, con luz de día.</div>`}
+      <label class="elegir-foto">📷 ${p.foto ? "Cambiar la foto" : "Subir una foto"}<input type="file" accept="image/*" id="ed-archivo" hidden></label>
+      <label>Nombre<input id="ed-nombre" maxlength="60" value="${esc(p.nombre)}"></label>
+      <label>Descripción<textarea id="ed-desc" maxlength="300">${esc(p.descripcion || "")}</textarea></label>
+      <label>Precio<input id="ed-precio" inputmode="numeric" value="${p.precio}"></label>
+      <p class="nota">Los cambios se ven al momento en la carta de los clientes, y el asistente ya los conoce.</p>
+      <button class="guardar" id="ed-guardar">Guardar cambios</button>
+      <button class="secundario" id="ed-ocultar">${p.oculto ? "Volver a mostrar en la carta" : "Ocultar de la carta"}</button>
+      <button class="secundario" id="ed-cerrar">Cerrar</button>
+    </div>`);
+  $("#ed-cerrar", hoja).onclick = cerrarHoja;
+  $("#ed-archivo", hoja).onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const caja = $(".elegir-foto", hoja); caja.firstChild.textContent = "Subiendo la foto… ";
+    try { pintarCarta(await subirFoto(pid, f)); aviso("Foto actualizada."); editarPlato(pid); }
+    catch (x) { aviso(x.message); caja.firstChild.textContent = "📷 Subir una foto"; }
+  };
+  $("#ed-guardar", hoja).onclick = async (e) => {
+    const cambio = {}, nombre = $("#ed-nombre", hoja).value.trim(), desc = $("#ed-desc", hoja).value.trim();
+    const precio = +String($("#ed-precio", hoja).value).replace(/\D/g, "");
+    if (nombre && nombre !== p.nombre) cambio.nombre = nombre;
+    if (desc !== (p.descripcion || "")) cambio.descripcion = desc;
+    if (precio && precio !== p.precio) cambio.precio = precio;
+    if (!Object.keys(cambio).length) return cerrarHoja();
+    e.target.disabled = true;
+    try { pintarCarta(await api(`/v1/caja/${encodeURIComponent(R)}/carta/${encodeURIComponent(pid)}`, cambio)); cerrarHoja(); aviso("Plato actualizado."); }
+    catch (x) { aviso(x.message); e.target.disabled = false; }
+  };
+  $("#ed-ocultar", hoja).onclick = async (e) => {
+    e.target.disabled = true;
+    try { pintarCarta(await api(`/v1/caja/${encodeURIComponent(R)}/carta/${encodeURIComponent(pid)}`, { oculto: !p.oculto }));
+      cerrarHoja(); aviso(p.oculto ? "El plato volvió a la carta." : "Plato oculto: ya no lo ven los clientes."); }
+    catch (x) { aviso(x.message); e.target.disabled = false; }
+  };
+}
+function agregarPlato() {
+  const grupos = cartaDatos.grupos.filter(Boolean);
+  const hoja = abrirHoja(`<h2>Agregar plato</h2>
+    <div class="editor">
+      <label>Sección<select id="np-grupo">${grupos.map((g) => `<option>${esc(g)}</option>`).join("")}<option value="__nueva">Otra sección…</option></select></label>
+      <label id="np-otra" hidden>Nombre de la sección<input id="np-grupo-nuevo" maxlength="40"></label>
+      <label>Nombre<input id="np-nombre" maxlength="60"></label>
+      <label>Descripción<textarea id="np-desc" maxlength="300" placeholder="Qué trae, para cuántas personas…"></textarea></label>
+      <label>Precio<input id="np-precio" inputmode="numeric" placeholder="25000"></label>
+      <button class="guardar" id="np-guardar">Agregar y subir la foto</button>
+      <button class="secundario" id="np-cerrar">Cancelar</button>
+    </div>`);
+  $("#np-cerrar", hoja).onclick = cerrarHoja;
+  $("#np-grupo", hoja).onchange = (e) => { $("#np-otra", hoja).hidden = e.target.value !== "__nueva"; };
+  $("#np-guardar", hoja).onclick = async (e) => {
+    const sel = $("#np-grupo", hoja).value, grupo = sel === "__nueva" ? $("#np-grupo-nuevo", hoja).value.trim() : sel;
+    const nombre = $("#np-nombre", hoja).value.trim(), precio = +String($("#np-precio", hoja).value).replace(/\D/g, "");
+    if (nombre.length < 2 || !precio) return aviso("Escriba el nombre y el precio del plato.");
+    e.target.disabled = true;
+    try { const r = await api(`/v1/caja/${encodeURIComponent(R)}/carta-nuevo`, { grupo, nombre, descripcion: $("#np-desc", hoja).value.trim(), precio });
+      pintarCarta(r); editarPlato(r.nuevo); aviso("Plato agregado. Ahora súbale una foto."); }
+    catch (x) { aviso(x.message); e.target.disabled = false; }
+  };
+}
+
+/* ---------- La mensualidad de Apex: aviso en la caja ---------- */
+async function verCuenta() {
+  let c; try { c = await api(`/v1/caja/${encodeURIComponent(R)}/cuenta`); } catch { return; }
+  const s = c.suscripcion, el = $("#cuenta");
+  if (!s || !s.mensaje) { el.hidden = true; return; }
+  const p = c.como_pagar || {}, cobrar = ["por_vencer", "vencida", "pausada"].includes(s.estado) && !(s.en_prueba && s.dias > 5);
+  el.className = `cuenta ${s.estado}`; el.hidden = false;
+  el.innerHTML = `<span>${esc(s.mensaje)}</span>` + (cobrar && (p.nequi || p.enlace || p.whatsapp) ? `<span>
+    ${p.nequi ? `Pague por <b>Nequi al ${esc(p.nequi)}</b>${p.titular ? ` (${esc(p.titular)})` : ""}. ` : ""}
+    ${p.enlace ? `<a href="${esc(p.enlace)}" target="_blank" rel="noopener">Pagar en línea</a> · ` : ""}
+    ${p.whatsapp ? `<a href="https://wa.me/${esc(p.whatsapp.replace(/\D/g, ""))}?text=${encodeURIComponent("Hola, les envío el comprobante de pago de la mensualidad de " + ($("#nombre").textContent || ""))}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>` : ""}</span>` : "");
+}
+
 function pintarCarta(c) {
   let html = "", grupo = null;
   for (const p of c.platos) {
@@ -454,12 +580,18 @@ function pintarCarta(c) {
     const chip = agotado ? `<span class="chip-estado no">Agotado hoy</span>`
       : p.no_disponible === "horario" ? `<span class="chip-estado hora">Fuera de horario</span>`
       : p.promo ? `<span class="chip-estado promo">En promoción</span>` : `<span class="chip-estado si">Disponible</span>`;
-    html += `<div class="fila-plato ${agotado ? "agotado" : ""}"><div><b>${esc(p.nombre)}${chip}</b>
+    const oculto = p.oculto ? `<span class="chip-estado hora">Oculto</span>` : "";
+    html += `<div class="fila-plato ${agotado ? "agotado" : ""} ${p.oculto ? "oculto" : ""}">
+      ${p.foto ? `<img class="mini-foto" src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="mini-foto" aria-hidden="true">🍽️</span>`}
+      <div><b>${esc(p.nombre)}${p.oculto ? oculto : chip}</b>
       <small>${p.antes ? `<s>${plata(p.antes)}</s> ` : ""}${plata(p.precio)}${p.horario_texto ? ` · se sirve ${esc(p.horario_texto)}` : ""}</small></div>
-      <button class="boton-acabo ${agotado ? "volvio" : ""}" data-acabo="${esc(p.id)}" data-valor="${agotado ? 0 : 1}">${agotado ? "Volvió a haber" : "Se acabó"}</button></div>`;
+      <div class="botones-plato"><button class="boton-editar" data-editar="${esc(p.id)}">Editar</button>
+      ${p.oculto ? "" : `<button class="boton-acabo ${agotado ? "volvio" : ""}" data-acabo="${esc(p.id)}" data-valor="${agotado ? 0 : 1}">${agotado ? "Volvió a haber" : "Se acabó"}</button>`}</div></div>`;
   }
   if (grupo !== null) html += `</div>`;
-  $("#carta-platos").innerHTML = html || `<p class="vacio">Este restaurante no tiene carta cargada.</p>`;
+  cartaDatos = c;
+  $("#carta-platos").innerHTML = `<button class="agregar-plato" id="agregar-plato">＋ Agregar plato</button>` +
+    (html || `<p class="vacio">Este restaurante no tiene carta cargada.</p>`);
   const dia = c.platos.find((p) => p.del_dia);
   const fmt = (h) => h.split(",").map((x) => x.trim()).join(" y ");
   $("#carta-lado").innerHTML = `

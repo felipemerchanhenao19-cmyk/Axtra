@@ -153,6 +153,11 @@ canvas { display: block; width: 100%; height: 100%; }
 
 .aviso { position: fixed; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 20; background: var(--oro); color: #2a1a02; font-weight: 800; padding: 12px 18px; border-radius: 16px; width: calc(100% - 32px); max-width: 428px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.pausado { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; text-align: center;
+  background: var(--noche, #0b1626); color: var(--tinta, #eef3fa); }
+.pausado div { display: grid; gap: 12px; max-width: 360px; }
+.pausado h2 { font-size: 26px; margin: 0; } .pausado p { margin: 0; color: var(--suave, #93a4bb); }
+.pausado a { display: inline-block; margin-top: 8px; padding: 13px 18px; border-radius: 999px; background: #25d366; color: #04140d; font-weight: 800; text-decoration: none; }
 </style>
 <style>
 /* Extra del modelo conectado: estado de escucha y lo que dijo el cliente */
@@ -615,6 +620,7 @@ addEventListener("pagehide", () => orbe.terminar("salió de la página"));
 async function cargar() {
   try { menu = await (await fetch(`${API}/v1/menu/${encodeURIComponent(R)}`)).json(); }
   catch { aviso("No se pudo cargar la carta. Revise la conexión."); return; }
+  if (menu.pausado) return pausado();
   dom = menu.domicilio || { zonas: [], pagos: [], minimo: 0, tiempo: "" };
   plata = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: menu.moneda || "COP", maximumFractionDigits: 0 }).format(v);
   document.title = menu.nombre + " · Domicilios"; document.querySelectorAll(".nombre-rest").forEach((e) => e.textContent = menu.nombre);
@@ -640,6 +646,16 @@ async function retomar() {
   } catch {}
 }
 cargar();
+
+/* El restaurante no está al día con Apex: la carta no toma pedidos (sin culpar al cliente ni dar detalles de pagos). */
+function pausado() {
+  const wa = menu.domicilio && menu.domicilio.whatsapp ? String(menu.domicilio.whatsapp).replace(/\D/g, "") : "";
+  const v = document.createElement("div"); v.className = "pausado"; v.setAttribute("role", "alert");
+  v.innerHTML = `<div><h2>${esc(menu.nombre)}</h2><p>Por el momento no estamos recibiendo pedidos desde aquí.</p>
+    <p lang="en">Orders are not available here right now.</p>
+    ${wa ? `<a href="https://wa.me/${wa.length === 10 ? "57" + wa : wa}" target="_blank" rel="noopener">Escribir al restaurante por WhatsApp</a>` : `<p>Pida ayuda al personal del restaurante.</p>`}</div>`;
+  document.body.append(v);
+}
 </script>
 </body>
 </html>
