@@ -19,8 +19,8 @@
 {"@context": "https://schema.org", "@type": "Organization", "name": "Apex Corporation", "logo": "/web/sitio/logo.png",
  "description": "Software e inteligencia artificial para la industria gastronómica.", "email": "apexcorporation@axtra.chat", "telephone": "+57 310 789 7960",
  "areaServed": ["CO", "Worldwide"], "sameAs": ["https://www.instagram.com/apex_corporationn/"],
- "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Play", "description": "Mesero virtual con código QR, carta con fotos y pedidos por voz."}},
-                {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Domicilios", "description": "Canal propio de domicilios sin comisiones, con verificación de pagos Nequi."}}]}
+ "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Play", "description": "Mesero virtual con código QR, carta con fotos y pedidos por voz."}, "priceSpecification": {"@type": "UnitPriceSpecification", "price": 150000, "priceCurrency": "COP", "unitText": "mes"}},
+                {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Domicilios", "description": "Canal propio de domicilios sin comisiones, con seguimiento en vivo.", "priceSpecification": {"@type": "UnitPriceSpecification", "price": 120000, "priceCurrency": "COP", "unitText": "mes"}}}]}
 </script>
 <style>
 :root {
@@ -55,7 +55,10 @@ header .envoltura { display: flex; align-items: center; gap: 26px; height: 74px;
 .marca img { width: 40px; height: 40px; border-radius: 10px; }
 .marca b { font-size: 15px; letter-spacing: .26em; font-weight: 800; white-space: nowrap; }
 .marca b span { color: var(--oro); }
-nav.menu { display: flex; gap: 24px; margin-left: auto; font-size: 15px; color: var(--suave-osc); }
+nav.menu { display: flex; gap: clamp(14px, 1.5vw, 24px); margin-left: auto; font-size: 15px; color: var(--suave-osc); }
+nav.menu a { white-space: nowrap; }
+@media (max-width: 1280px) { nav.menu a[href="#unase"] { display: none; } }        /* en pantallas medianas sigue en el panel y en la página */
+@media (max-width: 1080px) { nav.menu a[href="#hacemos"], nav.menu a[href="#su-restaurante"] { display: none; } }
 nav.menu a:hover { color: var(--crema); }
 .idiomas { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--linea); border-radius: 999px; font-size: 12px; font-weight: 700; }
 .idiomas button { padding: 5px 10px; border-radius: 999px; color: var(--suave-osc); }
@@ -317,7 +320,7 @@ dialog article ul { padding-left: 20px; }
       <div class="datos">
         <div data-i="d1"><b>2</b>productos con<br>inteligencia artificial</div>
         <div data-i="d2"><b>6</b>idiomas que<br>habla el asistente</div>
-        <div data-i="d3"><b>5 a 7</b>días hábiles<br>de instalación</div>
+        <div data-i="d3"><b>1 a 2</b>días hábiles<br>para tenerlo listo</div>
       </div>
     </div>
     <div class="asistente">
@@ -349,7 +352,7 @@ dialog article ul { padding-left: 20px; }
       <div class="pilar"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dcc08c" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></div>
         <h3 data-i="p2_t">Ventas directas</h3><p data-i="p2_x">Su propio canal de domicilios, sin pagar comisiones a aplicaciones. Los clientes y las ganancias son suyos.</p></div>
       <div class="pilar"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dcc08c" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></div>
-        <h3 data-i="p3_t">Donde esté</h3><p data-i="p3_x">Instalación remota en toda Colombia y en otros países, con acompañamiento de lunes a domingo.</p></div>
+        <h3 data-i="p3_t">Donde esté</h3><p data-i="p3_x">Lo configuramos a distancia, en toda Colombia y en otros países, sin costo de instalación y con acompañamiento de lunes a domingo.</p></div>
     </div>
   </div>
 </section>
@@ -373,6 +376,7 @@ dialog article ul { padding-left: 20px; }
           <li data-i="pl_2"><span><b>Fotos de cada plato</b>: el cliente ve lo que va a pedir.</span></li>
           <li data-i="pl_3"><span><b>Pedidos por voz</b> que llegan directo a la cocina.</span></li>
           <li data-i="pl_4"><span><b>Seis idiomas</b> para turistas y visitantes.</span></li>
+          <li data-i="pl_5"><span><b>Usted controla su carta</b>: cambia precios, fotos y agotados desde la caja, al instante.</span></li>
         </ul>
         <a class="boton borde" href="/demo" target="_blank" rel="noopener" data-i="pl_demo">Probar Apex Play →</a>
       </div>
@@ -392,6 +396,7 @@ dialog article ul { padding-left: 20px; }
           <li data-i="do_2"><span><b>Pago por Nequi</b> o en efectivo contra entrega.</span></li>
           <li data-i="do_3"><span><b>Seguimiento en vivo</b> del pedido para el cliente.</span></li>
           <li data-i="do_4"><span><b>Su base de clientes</b>, para volver a venderles.</span></li>
+          <li data-i="do_5"><span><b>Su carta siempre al día</b>: precios, fotos y platos del día los cambia usted mismo.</span></li>
         </ul>
         <a class="boton borde" href="/domicilios" target="_blank" rel="noopener" data-i="do_demo">Probar Apex Domicilios →</a>
       </div>
