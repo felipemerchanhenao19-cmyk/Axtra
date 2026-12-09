@@ -28,7 +28,6 @@ from pydantic import BaseModel, Field
 from . import carta, config, db, orbe, sitio as guion_sitio
 
 WEB = config.BASE / "web"
-mimetypes.add_type("model/gltf-binary", ".glb")          # modelos 3D para la realidad aumentada
 log = logging.getLogger("uvicorn.error")
 
 
@@ -159,7 +158,7 @@ def menu(rid: str, request: Request, idioma: str = ""):
             "ejemplo": bool(r.get("ejemplo")), "domicilio": _domicilio_publico(r), "google_resenas": enlace_google(r),
             "caja_demo": bool(r.get("caja_abierta") and r.get("ejemplo") and not r.get("domicilio")),
             "creditos_fotos": "/creditos-fotos" if r.get("creditos_fotos") else None,
-            "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "modelo3d", "foto",
+            "menu": [{k: p.get(k) for k in ("id", "nombre", "precio", "descripcion", "alergenos", "foto",
                                               "grupo", "antes", "oferta", "foto_completa", "disponible", "no_disponible",
                                               "horario", "horario_texto", "promo", "picante", "seccion", "del_dia")}
                      for p in r["menu"]]}

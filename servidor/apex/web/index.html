@@ -12,7 +12,6 @@
 <script src="/web/resena.js?v=1"></script>
 <script src="/web/carta-viva.js?v=1"></script>
 <script src="/web/qrcode.js?v=2"></script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js"></script>
 <style>
 /* Layout: una app de celular (máx. 460 px) centrada; tres pantallas: orbe de entrada, carta, pedido enviado. Más la vista de la caja. */
 :root {
@@ -169,12 +168,6 @@ canvas { display: block; width: 100%; height: 100%; }
 .cabeza .idiomas { margin-top: 8px; }
 .orbe-arriba { padding: 0; display: block; }
 .orbe-arriba.escucha { filter: drop-shadow(0 0 14px rgba(63,208,255,.9)); }
-.boton-3d { background: transparent; border: 1px solid var(--linea); color: var(--hielo-claro); font-weight: 700; font-size: 13px; padding: 8px 12px; }
-.ar-velo { position: fixed; inset: 0; z-index: 30; background: var(--noche); display: grid; grid-template-rows: auto 1fr auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
-.ar-velo h3 { font: 400 28px/1.1 var(--f-titulo); margin: 0; }
-.ar-velo model-viewer { width: 100%; height: 100%; min-height: 300px; border-radius: 24px; background: radial-gradient(circle at 50% 40%, #22406a, #0b1626 75%); }
-.ar-velo .fila { display: grid; gap: 10px; }
-.ar-velo .principal { padding: 15px; }
 .qr-boton { color: var(--tinta); font-size: 14px; font-weight: 700; margin-top: 18px; padding: 10px 18px; border: 1px solid var(--linea); }
 .qr-velo { position: fixed; inset: 0; z-index: 30; background: rgba(2,6,12,.85); display: grid; place-items: center; padding: 20px; }
 .qr-caja { background: #fff; color: #0b1626; border-radius: 28px; padding: 24px; width: min(100%, 360px); display: grid; gap: 10px; justify-items: center; text-align: center; }
@@ -244,7 +237,7 @@ const $ = (s) => document.querySelector(s);
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- Idiomas: textos de la pantalla (la carta y la voz del orbe vienen del servidor) ---------- */
 const TEXTOS = {
-  es: { persona: "Persona", la_mesa: "👥 La mesa", mesa_titulo: "Lo que ha pedido la mesa", mesa_vacia: "Nadie de la mesa ha enviado su pedido todavía.", tu: "(usted)", total_mesa: "Total de la mesa", conectadas: "personas conectadas", locale: "es-CO", ver3d: "Ver en 3D", en_mesa: "Ver en su mesa", ejemplo: "Ejemplo", toque: "Toque el orbe", sub: "y vea la carta. Puede hablarle o pedir con botones.", qr: "Mostrar código QR",
+  es: { persona: "Persona", la_mesa: "👥 La mesa", mesa_titulo: "Lo que ha pedido la mesa", mesa_vacia: "Nadie de la mesa ha enviado su pedido todavía.", tu: "(usted)", total_mesa: "Total de la mesa", conectadas: "personas conectadas", locale: "es-CO", ejemplo: "Ejemplo", toque: "Toque el orbe", sub: "y vea la carta. Puede hablarle o pedir con botones.", qr: "Mostrar código QR",
         escanee: "Escanee y pruébelo", cerrar: "Cerrar", mesero: "🙋 Mesero", ver: "Ver pedido", pedir: "Pedir", oferta_tag: "OFERTA DE HOY",
         su_pedido: "Su pedido", revise: "Revise antes de enviar. ¿Se equivocó? Quítelo aquí.", vacio: "Su pedido está vacío.", total: "Total",
         quitar: "Quitar", confirmar: "Confirmar pedido", seguir: "Seguir mirando la carta", oferta: (n, a, b) => `Hoy tenemos <b>oferta en ${n}</b>${a ? `: de ${a} a <b>${b}</b>` : ""}. ¿Le gustaría pedirlo?`,
@@ -254,7 +247,7 @@ const TEXTOS = {
         estados: { conectando: "Conectando…", escuchando: "🎙 Hable ahora", oyendo: "🎙 Le escucho…", pensando: "Pensando…", hablando: "", listo: "Toque el orbe para hablar", dormido: "Toque el orbe para hablar" },
         sin_mic: "Sin micrófono: pida con los botones, el orbe le sigue hablando.", sin_voz: "El sistema de voz está fallando. Por favor, seleccione lo que quiere pedir.",
         mesero_ok: "🙋 Listo, el mesero ya viene.", carga: "No se pudo cargar la carta. Revise la conexión." },
-  en: { persona: "Guest", la_mesa: "👥 Table", mesa_titulo: "What the table has ordered", mesa_vacia: "No one at the table has sent an order yet.", tu: "(you)", total_mesa: "Table total", conectadas: "people connected", locale: "en-US", ver3d: "View in 3D", en_mesa: "See it on your table", ejemplo: "Demo", toque: "Tap the orb", sub: "to see the menu. Talk to it or order with the buttons.", qr: "Show QR code",
+  en: { persona: "Guest", la_mesa: "👥 Table", mesa_titulo: "What the table has ordered", mesa_vacia: "No one at the table has sent an order yet.", tu: "(you)", total_mesa: "Table total", conectadas: "people connected", locale: "en-US", ejemplo: "Demo", toque: "Tap the orb", sub: "to see the menu. Talk to it or order with the buttons.", qr: "Show QR code",
         escanee: "Scan to try it", cerrar: "Close", mesero: "🙋 Server", ver: "View order", pedir: "Order", oferta_tag: "TODAY'S DEAL",
         su_pedido: "Your order", revise: "Check before sending. Made a mistake? Remove it here.", vacio: "Your order is empty.", total: "Total",
         quitar: "Remove", confirmar: "Confirm order", seguir: "Keep browsing the menu", oferta: (n, a, b) => `Today's deal: <b>${n}</b>${a ? `, from ${a} to <b>${b}</b>` : ""}. Would you like it?`,
@@ -264,7 +257,7 @@ const TEXTOS = {
         estados: { conectando: "Connecting…", escuchando: "🎙 Speak now", oyendo: "🎙 Listening…", pensando: "Thinking…", hablando: "", listo: "Tap the orb to talk", dormido: "Tap the orb to talk" },
         sin_mic: "No microphone: order with the buttons, the orb will keep talking to you.", sin_voz: "The voice system is having trouble. Please select what you'd like to order.",
         mesero_ok: "🙋 A server is on the way.", carga: "Couldn't load the menu. Check your connection." },
-  fr: { persona: "Personne", la_mesa: "👥 La table", mesa_titulo: "Ce que la table a commandé", mesa_vacia: "Personne à la table n'a encore envoyé de commande.", tu: "(vous)", total_mesa: "Total de la table", conectadas: "personnes connectées", locale: "fr-FR", ver3d: "Voir en 3D", en_mesa: "Voir sur votre table", ejemplo: "Démo", toque: "Touchez l'orbe", sub: "pour voir la carte. Parlez-lui ou commandez avec les boutons.", qr: "Afficher le code QR",
+  fr: { persona: "Personne", la_mesa: "👥 La table", mesa_titulo: "Ce que la table a commandé", mesa_vacia: "Personne à la table n'a encore envoyé de commande.", tu: "(vous)", total_mesa: "Total de la table", conectadas: "personnes connectées", locale: "fr-FR", ejemplo: "Démo", toque: "Touchez l'orbe", sub: "pour voir la carte. Parlez-lui ou commandez avec les boutons.", qr: "Afficher le code QR",
         escanee: "Scannez pour l'essayer", cerrar: "Fermer", mesero: "🙋 Serveur", ver: "Voir la commande", pedir: "Commander", oferta_tag: "OFFRE DU JOUR",
         su_pedido: "Votre commande", revise: "Vérifiez avant d'envoyer. Une erreur ? Retirez-la ici.", vacio: "Votre commande est vide.", total: "Total",
         quitar: "Retirer", confirmar: "Confirmer la commande", seguir: "Continuer à voir la carte", oferta: (n, a, b) => `Offre du jour : <b>${n}</b>${a ? `, de ${a} à <b>${b}</b>` : ""}. Vous le voulez ?`,
@@ -274,7 +267,7 @@ const TEXTOS = {
         estados: { conectando: "Connexion…", escuchando: "🎙 Parlez maintenant", oyendo: "🎙 Je vous écoute…", pensando: "Je réfléchis…", hablando: "", listo: "Touchez l'orbe pour parler", dormido: "Touchez l'orbe pour parler" },
         sin_mic: "Pas de micro : commandez avec les boutons, l'orbe continuera de vous parler.", sin_voz: "Le système vocal rencontre un problème. Veuillez choisir ce que vous souhaitez commander.",
         mesero_ok: "🙋 Un serveur arrive.", carga: "Impossible de charger la carte. Vérifiez votre connexion." },
-  pt: { persona: "Pessoa", la_mesa: "👥 A mesa", mesa_titulo: "O que a mesa já pediu", mesa_vacia: "Ninguém da mesa enviou o pedido ainda.", tu: "(você)", total_mesa: "Total da mesa", conectadas: "pessoas conectadas", locale: "pt-BR", ver3d: "Ver em 3D", en_mesa: "Ver na sua mesa", ejemplo: "Exemplo", toque: "Toque no orbe", sub: "e veja o cardápio. Fale com ele ou peça pelos botões.", qr: "Mostrar código QR",
+  pt: { persona: "Pessoa", la_mesa: "👥 A mesa", mesa_titulo: "O que a mesa já pediu", mesa_vacia: "Ninguém da mesa enviou o pedido ainda.", tu: "(você)", total_mesa: "Total da mesa", conectadas: "pessoas conectadas", locale: "pt-BR", ejemplo: "Exemplo", toque: "Toque no orbe", sub: "e veja o cardápio. Fale com ele ou peça pelos botões.", qr: "Mostrar código QR",
         escanee: "Escaneie e experimente", cerrar: "Fechar", mesero: "🙋 Garçom", ver: "Ver pedido", pedir: "Pedir", oferta_tag: "OFERTA DO DIA",
         su_pedido: "Seu pedido", revise: "Confira antes de enviar. Errou? Tire aqui.", vacio: "Seu pedido está vazio.", total: "Total",
         quitar: "Tirar", confirmar: "Confirmar pedido", seguir: "Continuar vendo o cardápio", oferta: (n, a, b) => `Hoje temos <b>oferta em ${n}</b>${a ? `: de ${a} por <b>${b}</b>` : ""}. Gostaria de pedir?`,
@@ -284,7 +277,7 @@ const TEXTOS = {
         estados: { conectando: "Conectando…", escuchando: "🎙 Fale agora", oyendo: "🎙 Ouvindo…", pensando: "Pensando…", hablando: "", listo: "Toque no orbe para falar", dormido: "Toque no orbe para falar" },
         sin_mic: "Sem microfone: peça pelos botões, o orbe continua falando com você.", sin_voz: "O sistema de voz está com falha. Por favor, selecione o que deseja pedir.",
         mesero_ok: "🙋 Pronto, o garçom já vem.", carga: "Não foi possível carregar o cardápio. Verifique a conexão." },
-  de: { persona: "Person", la_mesa: "👥 Tisch", mesa_titulo: "Was der Tisch bestellt hat", mesa_vacia: "Am Tisch wurde noch nichts bestellt.", tu: "(Sie)", total_mesa: "Tischsumme", conectadas: "Personen verbunden", locale: "de-DE", ver3d: "In 3D ansehen", en_mesa: "Auf Ihrem Tisch ansehen", ejemplo: "Beispiel", toque: "Tippen Sie auf die Kugel", sub: "und sehen Sie die Karte. Sprechen Sie oder bestellen Sie mit Tasten.", qr: "QR-Code zeigen",
+  de: { persona: "Person", la_mesa: "👥 Tisch", mesa_titulo: "Was der Tisch bestellt hat", mesa_vacia: "Am Tisch wurde noch nichts bestellt.", tu: "(Sie)", total_mesa: "Tischsumme", conectadas: "Personen verbunden", locale: "de-DE", ejemplo: "Beispiel", toque: "Tippen Sie auf die Kugel", sub: "und sehen Sie die Karte. Sprechen Sie oder bestellen Sie mit Tasten.", qr: "QR-Code zeigen",
         escanee: "Scannen und ausprobieren", cerrar: "Schließen", mesero: "🙋 Kellner", ver: "Bestellung", pedir: "Bestellen", oferta_tag: "ANGEBOT DES TAGES",
         su_pedido: "Ihre Bestellung", revise: "Vor dem Senden prüfen. Vertan? Hier entfernen.", vacio: "Ihre Bestellung ist leer.", total: "Summe",
         quitar: "Entfernen", confirmar: "Bestellung bestätigen", seguir: "Weiter in der Karte", oferta: (n, a, b) => `Heute im Angebot: <b>${n}</b>${a ? `, statt ${a} nur <b>${b}</b>` : ""}. Möchten Sie es?`,
@@ -294,7 +287,7 @@ const TEXTOS = {
         estados: { conectando: "Verbinde…", escuchando: "🎙 Jetzt sprechen", oyendo: "🎙 Ich höre…", pensando: "Einen Moment…", hablando: "", listo: "Zum Sprechen auf die Kugel tippen", dormido: "Zum Sprechen auf die Kugel tippen" },
         sin_mic: "Kein Mikrofon: Bestellen Sie mit den Tasten, die Kugel spricht weiter mit Ihnen.", sin_voz: "Das Sprachsystem hat eine Störung. Bitte wählen Sie aus, was Sie bestellen möchten.",
         mesero_ok: "🙋 Ein Kellner kommt.", carga: "Die Karte konnte nicht geladen werden. Prüfen Sie die Verbindung." },
-  ru: { persona: "Гость", la_mesa: "👥 Стол", mesa_titulo: "Что заказал стол", mesa_vacia: "За столом ещё никто не отправил заказ.", tu: "(вы)", total_mesa: "Итого за стол", conectadas: "подключено", locale: "ru-RU", ver3d: "Смотреть в 3D", en_mesa: "Посмотреть на столе", ejemplo: "Пример", toque: "Нажмите на сферу", sub: "и откройте меню. Говорите или заказывайте кнопками.", qr: "Показать QR-код",
+  ru: { persona: "Гость", la_mesa: "👥 Стол", mesa_titulo: "Что заказал стол", mesa_vacia: "За столом ещё никто не отправил заказ.", tu: "(вы)", total_mesa: "Итого за стол", conectadas: "подключено", locale: "ru-RU", ejemplo: "Пример", toque: "Нажмите на сферу", sub: "и откройте меню. Говорите или заказывайте кнопками.", qr: "Показать QR-код",
         escanee: "Отсканируйте и попробуйте", cerrar: "Закрыть", mesero: "🙋 Официант", ver: "Мой заказ", pedir: "Заказать", oferta_tag: "АКЦИЯ ДНЯ",
         su_pedido: "Ваш заказ", revise: "Проверьте перед отправкой. Ошиблись? Уберите здесь.", vacio: "Ваш заказ пуст.", total: "Итого",
         quitar: "Убрать", confirmar: "Подтвердить заказ", seguir: "Вернуться к меню", oferta: (n, a, b) => `Сегодня акция: <b>${n}</b>${a ? ` — ${b} вместо ${a}` : ""}. Хотите заказать?`,
@@ -304,7 +297,7 @@ const TEXTOS = {
         estados: { conectando: "Подключение…", escuchando: "🎙 Говорите", oyendo: "🎙 Слушаю…", pensando: "Думаю…", hablando: "", listo: "Нажмите на сферу, чтобы говорить", dormido: "Нажмите на сферу, чтобы говорить" },
         sin_mic: "Нет микрофона: заказывайте кнопками, сфера продолжит говорить с вами.", sin_voz: "Голосовая система не работает. Пожалуйста, выберите, что хотите заказать.",
         mesero_ok: "🙋 Официант уже идёт.", carga: "Не удалось загрузить меню. Проверьте соединение." },
-  ja: { persona: "ゲスト", la_mesa: "👥 テーブル", mesa_titulo: "テーブルの注文", mesa_vacia: "まだ誰も注文を送っていません。", tu: "(あなた)", total_mesa: "テーブル合計", conectadas: "人が接続中", locale: "ja-JP", ver3d: "3Dで見る", en_mesa: "テーブルで見る", ejemplo: "デモ", toque: "オーブをタップ", sub: "してメニューを表示。話しかけるか、ボタンで注文できます。", qr: "QRコードを表示",
+  ja: { persona: "ゲスト", la_mesa: "👥 テーブル", mesa_titulo: "テーブルの注文", mesa_vacia: "まだ誰も注文を送っていません。", tu: "(あなた)", total_mesa: "テーブル合計", conectadas: "人が接続中", locale: "ja-JP", ejemplo: "デモ", toque: "オーブをタップ", sub: "してメニューを表示。話しかけるか、ボタンで注文できます。", qr: "QRコードを表示",
         escanee: "スキャンしてお試しください", cerrar: "閉じる", mesero: "🙋 スタッフ", ver: "注文を見る", pedir: "注文", oferta_tag: "本日の特別価格",
         su_pedido: "ご注文", revise: "送信前にご確認ください。間違えたらここで削除できます。", vacio: "ご注文はまだありません。", total: "合計",
         quitar: "削除", confirmar: "注文を確定", seguir: "メニューに戻る", oferta: (n, a, b) => `本日は<b>${n}</b>が特別価格${a ? `：${a} → <b>${b}</b>` : ""}。いかがですか？`,
@@ -425,9 +418,8 @@ function tarjeta(p) {
                  : `<button class="pedir" data-mas="${p.id}">${T().pedir}</button>`;
   const foto = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" data-respaldo="${p.id}" loading="lazy" style="width:100%;height:100%;object-fit:${p.foto_completa ? "contain" : "cover"};border-radius:16px">`
                      : (DIBUJO[p.id] || CartaViva.dibujo(p));
-  const tres = p.modelo3d ? `<button class="boton-3d" data-3d="${p.id}">${T().ver3d}</button>` : "";
   return `<article class="plato ${n ? "elegido" : ""} ${cv.clase}"><div class="foto">${foto}</div>
-    <div class="info">${cv.etiqueta || (p.oferta ? `<span class="oferta-tag">${T().oferta_tag}</span>` : "")}<h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p><div class="pie-plato">${precio}${tres}${ctrl}</div></div></article>`;
+    <div class="info">${cv.etiqueta || (p.oferta ? `<span class="oferta-tag">${T().oferta_tag}</span>` : "")}<h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p><div class="pie-plato">${precio}${ctrl}</div></div></article>`;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function pintar() {
@@ -458,20 +450,7 @@ async function quitar(id, todo) {
   pintar(); if ($(".hoja")) abrirPedido(hojaOferta);
   await orbe.quitarPlato(id, n);
 }
-function ver3d(id) {
-  const p = menu.menu.find((x) => x.id === id); if (!p) return;
-  const v = document.createElement("div"); v.className = "ar-velo"; v.setAttribute("role", "dialog");
-  v.innerHTML = `<h3>${esc(p.nombre)}</h3>
-    <model-viewer src="${esc(p.modelo3d)}" alt="${esc(p.nombre)}" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed"
-      camera-controls auto-rotate shadow-intensity="1" exposure="1.1" touch-action="pan-y"></model-viewer>
-    <div class="fila"><button class="principal" id="ar-mesa">📱 ${T().en_mesa}</button><button class="secundario" id="ar-cerrar">${T().cerrar}</button></div>`;
-  document.body.append(v);
-  const mv = v.querySelector("model-viewer");
-  v.querySelector("#ar-mesa").onclick = () => { try { mv.activateAR(); } catch {} };
-  v.querySelector("#ar-cerrar").onclick = () => v.remove();
-}
 $("#carta").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset["3d"]) return ver3d(b.dataset["3d"]);
   if (b.dataset.mas) pedir(b.dataset.mas); if (b.dataset.menos) quitar(b.dataset.menos); });
 
 /* ---------- Ver pedido, quitar, confirmar (con la oferta del día) ---------- */

@@ -19,7 +19,7 @@
 {"@context": "https://schema.org", "@type": "Organization", "name": "Apex Corporation", "logo": "/web/sitio/logo.png",
  "description": "Software e inteligencia artificial para la industria gastronómica.", "email": "apexcorporation@axtra.chat", "telephone": "+57 310 789 7960",
  "areaServed": ["CO", "Worldwide"], "sameAs": ["https://www.instagram.com/apex_corporationn/"],
- "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Play", "description": "Mesero virtual con código QR, carta en 3D y pedidos por voz."}},
+ "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Play", "description": "Mesero virtual con código QR, carta con fotos y pedidos por voz."}},
                 {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Apex Domicilios", "description": "Canal propio de domicilios sin comisiones, con verificación de pagos Nequi."}}]}
 </script>
 <style>
@@ -233,6 +233,22 @@ dialog article p, dialog article li { color: #3a4253; }
 dialog article ul { padding-left: 20px; }
 
 /* ---------- celular ---------- */
+/* precios */
+.planes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 1000px; }
+.plan { position: relative; display: grid; gap: 10px; align-content: start; padding: 34px 30px; border-radius: 26px; background: #fffdf8; border: 1px solid #e3d8c3; }
+.plan.destacado { border: 2px solid var(--oro); box-shadow: 0 22px 50px rgba(156,122,63,.18); }
+.plan-cinta { justify-self: start; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--azul); background: linear-gradient(135deg, var(--oro-claro), var(--oro)); padding: 6px 12px; border-radius: 999px; }
+.plan h3 { font-family: var(--titulo); font-size: 34px; line-height: 1.1; margin-top: 6px; }
+.plan-sub { color: var(--suave); }
+.plan-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.plan-precio b { font-size: 46px; font-weight: 800; line-height: 1; color: var(--tinta); }
+.plan-precio s { font-size: 20px; color: var(--suave); }
+.plan-precio span { color: var(--suave); font-weight: 600; }
+.plan-nota { font-size: 15px; color: var(--oro-osc); font-weight: 600; }
+.plan .lista { margin-top: 12px; } .plan .lista li { color: var(--suave); } .plan .lista b { color: var(--tinta); }
+.plan .boton { justify-self: start; margin-top: 14px; }
+.planes-nota { margin-top: 28px; font-size: 15px; color: var(--suave); max-width: 760px; }
+@media (max-width: 900px) { .planes { grid-template-columns: 1fr; } .plan { padding: 28px 22px; } .plan-precio b { font-size: 40px; } }
 @media (max-width: 900px) {
   nav.menu, header .boton, header .idiomas { display: none; }
   .hamburguesa { display: grid; place-items: center; }
@@ -274,14 +290,14 @@ dialog article ul { padding-left: 20px; }
   <div class="envoltura">
     <a class="marca" href="#inicio"><img src="/web/sitio/logo.png" alt="" width="40" height="40"><b>APEX <span>CORPORATION</span></b></a>
     <nav class="menu" aria-label="Secciones">
-      <a href="#hacemos" data-i="nav1">Qué hacemos</a><a href="#productos" data-i="nav2">Productos</a><a href="#su-restaurante" data-i="nav3">Su restaurante</a><a href="#trabajamos" data-i="nav4">Cómo trabajamos</a><a href="#unase" data-i="nav5">Trabaje con nosotros</a>
+      <a href="#hacemos" data-i="nav1">Qué hacemos</a><a href="#productos" data-i="nav2">Productos</a><a href="#su-restaurante" data-i="nav3">Su restaurante</a><a href="#trabajamos" data-i="nav4">Cómo trabajamos</a><a href="#precios" data-i="nav6">Precios</a><a href="#unase" data-i="nav5">Trabaje con nosotros</a>
     </nav>
     <div class="idiomas" role="group" aria-label="Idioma"><button data-lang="es" aria-pressed="true">ES</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="pt" aria-pressed="false">PT</button></div>
     <a class="boton oro" href="#contacto" data-i="hablemos">Hablemos</a>
     <button class="hamburguesa" id="hamburguesa" aria-label="Menú" aria-expanded="false">☰</button>
   </div>
   <div class="panel-movil" id="panel-movil">
-    <a href="#hacemos" data-i="nav1">Qué hacemos</a><a href="#productos" data-i="nav2">Productos</a><a href="#su-restaurante" data-i="nav3">Su restaurante</a><a href="#trabajamos" data-i="nav4">Cómo trabajamos</a><a href="#unase" data-i="nav5">Trabaje con nosotros</a><a href="#contacto" data-i="hablemos">Hablemos</a>
+    <a href="#hacemos" data-i="nav1">Qué hacemos</a><a href="#productos" data-i="nav2">Productos</a><a href="#su-restaurante" data-i="nav3">Su restaurante</a><a href="#trabajamos" data-i="nav4">Cómo trabajamos</a><a href="#precios" data-i="nav6">Precios</a><a href="#unase" data-i="nav5">Trabaje con nosotros</a><a href="#contacto" data-i="hablemos">Hablemos</a>
     <div class="idiomas" role="group" aria-label="Idioma"><button data-lang="es" aria-pressed="true">ES</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="pt" aria-pressed="false">PT</button></div>
   </div>
 </header>
@@ -354,7 +370,7 @@ dialog article ul { padding-left: 20px; }
         <p data-i="pl_x">El cliente escanea el código QR de la mesa y el orbe lo atiende: le muestra la carta, le recomienda y toma su pedido.</p>
         <ul class="lista">
           <li data-i="pl_1"><span><b>Código QR en cada mesa</b>, sin descargar aplicaciones.</span></li>
-          <li data-i="pl_2"><span><b>Platos en 3D y realidad aumentada</b>: el cliente ve el plato antes de pedirlo.</span></li>
+          <li data-i="pl_2"><span><b>Fotos de cada plato</b>: el cliente ve lo que va a pedir.</span></li>
           <li data-i="pl_3"><span><b>Pedidos por voz</b> que llegan directo a la cocina.</span></li>
           <li data-i="pl_4"><span><b>Seis idiomas</b> para turistas y visitantes.</span></li>
         </ul>
@@ -373,14 +389,14 @@ dialog article ul { padding-left: 20px; }
         <p data-i="do_x">Sus clientes piden desde su enlace o su WhatsApp, y el asistente se encarga del resto.</p>
         <ul class="lista">
           <li data-i="do_1"><span><b>Cero comisiones</b> por pedido: el margen se queda en su restaurante.</span></li>
-          <li data-i="do_2"><span><b>Verificación automática de pagos</b> por Nequi.</span></li>
+          <li data-i="do_2"><span><b>Pago por Nequi</b> o en efectivo contra entrega.</span></li>
           <li data-i="do_3"><span><b>Seguimiento en vivo</b> del pedido para el cliente.</span></li>
           <li data-i="do_4"><span><b>Su base de clientes</b>, para volver a venderles.</span></li>
         </ul>
         <a class="boton borde" href="/domicilios" target="_blank" rel="noopener" data-i="do_demo">Probar Apex Domicilios →</a>
       </div>
       <div class="telefono"><img src="/web/sitio/domicilios.jpg" alt="Apex Domicilios en un celular: el orbe recibe el pedido a domicilio" loading="lazy" width="390" height="800">
-        <div class="etiqueta" style="right:-120px; top:170px" data-i="do_e1">Pago Nequi verificado ✓<small>en segundos</small></div>
+        <div class="etiqueta" style="right:-120px; top:170px" data-i="do_e1">Pedido recibido ✓<small>directo a su cocina</small></div>
         <div class="etiqueta" style="left:-110px; bottom:140px" data-i="do_e2">Su pedido va en camino<small>seguimiento en vivo</small></div>
       </div>
     </div>
@@ -448,8 +464,8 @@ dialog article ul { padding-left: 20px; }
     </div>
     <div class="pasos">
       <div class="paso"><h3 data-i="t1">Conversamos</h3><p data-i="t1x">Una reunión presencial o virtual para conocer su restaurante y lo que necesita.</p></div>
-      <div class="paso"><h3 data-i="t2">Configuramos</h3><p data-i="t2x">Cargamos su carta, sus fotos, sus precios y la voz de su asistente.</p></div>
-      <div class="paso"><h3 data-i="t3">Instalamos</h3><p data-i="t3x">Instalación remota en 5 a 7 días hábiles, con los códigos QR listos para sus mesas.</p></div>
+      <div class="paso"><h3 data-i="t2">Configuramos</h3><p data-i="t2x">Cargamos su carta, sus precios y la voz de su asistente, y mejoramos las fotos de sus platos.</p></div>
+      <div class="paso"><h3 data-i="t3">Lo dejamos listo</h3><p data-i="t3x">A distancia, en 1 a 2 días hábiles y sin costo de instalación, con los códigos QR listos para sus mesas.</p></div>
       <div class="paso"><h3 data-i="t4">Acompañamos</h3><p data-i="t4x">Soporte de lunes a domingo, de 6:00 a. m. a 11:00 p. m.</p></div>
     </div>
     <div class="recorrido" id="recorrido">
@@ -460,16 +476,56 @@ dialog article ul { padding-left: 20px; }
       </div>
       <div class="linea">
         <div class="hito" data-i="r1"><small>El comienzo</small><h3>Hecho en Colombia</h3><p>Empezamos a construir inteligencia artificial para la atención en restaurantes.</p></div>
-        <div class="hito" data-i="r2"><small>Primer producto</small><h3>Apex Play</h3><p>El orbe llega a las mesas: carta en 3D, pedidos por voz y seis idiomas.</p></div>
-        <div class="hito" data-i="r3"><small>Segundo producto</small><h3>Apex Domicilios</h3><p>Un canal propio de domicilios, sin comisiones y con pagos verificados.</p></div>
-        <div class="hito" data-i="r4"><small>Hoy</small><h3>Toda Colombia y otros países</h3><p>Instalación remota y un equipo comercial que atiende restaurantes dentro y fuera de Colombia.</p></div>
+        <div class="hito" data-i="r2"><small>Primer producto</small><h3>Apex Play</h3><p>El orbe llega a las mesas: carta con fotos, pedidos por voz y seis idiomas.</p></div>
+        <div class="hito" data-i="r3"><small>Segundo producto</small><h3>Apex Domicilios</h3><p>Un canal propio de domicilios, sin comisiones y con seguimiento en vivo.</p></div>
+        <div class="hito" data-i="r4"><small>Hoy</small><h3>Toda Colombia y otros países</h3><p>Configuración a distancia y un equipo comercial que atiende restaurantes dentro y fuera de Colombia.</p></div>
       </div>
     </div>
   </div>
 </section>
 
+<!-- 5b. Precios -->
+<section class="clara seccion" id="precios">
+  <div class="envoltura">
+    <div class="cabeza">
+      <div class="ceja" data-i="pc_ceja">Precios</div>
+      <h2 data-i="pc_titulo">Una mensualidad clara, sin costo de instalación.</h2>
+      <p data-i="pc_texto">Pague mes a mes y cancele cuando quiera: no hay permanencia mínima.</p>
+    </div>
+    <div class="planes">
+      <article class="plan destacado">
+        <div class="plan-cinta" data-i="pc_cinta1">Precio de lanzamiento</div>
+        <h3>Apex Play</h3>
+        <p class="plan-sub" data-i="pc_play_sub">El mesero virtual de su restaurante</p>
+        <p class="plan-precio"><s>$180.000</s><b>$150.000</b><span data-i="pc_mes">al mes</span></p>
+        <p class="plan-nota" data-i="pc_play_nota">Durante su primer año. Desde el mes 13: $180.000 al mes.</p>
+        <ul class="lista">
+          <li data-i="pc_p1"><span><b>Todo incluido</b>: el orbe, la carta con fotos, la caja, la cocina y el historial de ventas.</span></li>
+          <li data-i="pc_p2"><span><b>Pedidos por voz</b> en seis idiomas.</span></li>
+          <li data-i="pc_p3"><span><b>Listo en 1 a 2 días hábiles</b>, con los códigos QR para sus mesas.</span></li>
+        </ul>
+        <a class="boton oro" href="#contacto" data-i="pc_play_boton">Quiero Apex Play</a>
+      </article>
+      <article class="plan">
+        <div class="plan-cinta" data-i="pc_cinta2">Primer mes gratis</div>
+        <h3>Apex Domicilios</h3>
+        <p class="plan-sub" data-i="pc_dom_sub">Su propio canal de domicilios</p>
+        <p class="plan-precio"><b>$120.000</b><span data-i="pc_mes2">al mes</span></p>
+        <p class="plan-nota" data-i="pc_dom_nota">Pruébelo un mes con pedidos reales, sin tarjeta y sin pagar nada.</p>
+        <ul class="lista">
+          <li data-i="pc_d1"><span><b>Cero comisiones</b> por pedido.</span></li>
+          <li data-i="pc_d2"><span><b>Su enlace propio</b> para WhatsApp, Instagram y Google.</span></li>
+          <li data-i="pc_d3"><span><b>Seguimiento en vivo</b> y calificaciones de sus clientes.</span></li>
+        </ul>
+        <a class="boton borde" href="#contacto" data-i="pc_dom_boton">Probar gratis un mes</a>
+      </article>
+    </div>
+    <p class="planes-nota" data-i="pc_nota">Valores en pesos colombianos. Sin costo de instalación ni permanencia mínima: cancele cuando quiera, avisando antes de su siguiente cobro.</p>
+  </div>
+</section>
+
 <!-- 6. Trabaje con nosotros -->
-<section class="clara seccion" id="unase" style="padding-block: 90px">
+<section class="clara seccion" id="unase" style="padding-block: 0 90px">
   <div class="envoltura">
     <div class="unase">
       <div><div class="ceja" data-i="u_ceja">Trabaje con nosotros</div><h2 data-i="u_titulo">Buscamos closers de venta en toda Colombia.</h2>
@@ -534,9 +590,11 @@ dialog article ul { padding-left: 20px; }
   </article>
   <article id="doc-terminos" hidden>
     <h3>Términos y condiciones</h3>
-    <h4>Servicios</h4><p>Apex Corporation presta servicios de software e inteligencia artificial para restaurantes: Apex Play (mesero virtual) y Apex Domicilios (canal propio de domicilios), con instalación remota.</p>
-    <h4>Pagos</h4><p>Para iniciar la instalación se paga mínimo el 50 % del valor acordado y el saldo al finalizarla. Los precios y condiciones particulares se acuerdan en la propuesta comercial de cada restaurante.</p>
-    <h4>No hay devoluciones de dinero</h4><p>Por la naturaleza del servicio (configuración, desarrollo e instalación a la medida), los pagos realizados no son reembolsables.</p>
+    <h4>Servicios</h4><p>Apex Corporation presta servicios de software e inteligencia artificial para restaurantes por suscripción mensual: Apex Play (mesero virtual) y Apex Domicilios (canal propio de domicilios). La configuración es a distancia y no tiene costo de instalación.</p>
+    <h4>Precios</h4><p>Apex Play: $180.000 al mes. Precio de lanzamiento: $150.000 al mes durante los primeros 12 meses de la suscripción; desde el mes 13 se cobran $180.000 al mes. Apex Domicilios: $120.000 al mes. Valores en pesos colombianos. Cualquier cambio de precio se avisa con al menos 30 días de anticipación.</p>
+    <h4>Prueba gratis de Apex Domicilios</h4><p>El primer mes de Apex Domicilios es gratis y no pide tarjeta. Antes de que termine le avisamos el valor y la fecha del primer cobro. Si no desea continuar, basta con avisarnos antes de esa fecha y no se cobra nada.</p>
+    <h4>Cobro mensual</h4><p>La mensualidad se paga por adelantado, el mismo día de cada mes en que se activó el servicio (o en que terminó la prueba gratis), por Nequi, transferencia o el enlace de pago que le enviemos. Si el pago no llega dentro de los 5 días siguientes a la fecha de cobro, el servicio se pausa hasta que se pague y se reactiva apenas se confirma el pago.</p>
+    <h4>Cancelación y reembolsos</h4><p>No hay permanencia mínima: puede cancelar cuando quiera, avisándonos antes de su siguiente fecha de cobro. El servicio sigue activo hasta el final del mes ya pagado. Los meses ya pagados no son reembolsables.</p>
     <h4>Soporte</h4><p>Atención de lunes a domingo, de 6:00 a. m. a 11:00 p. m. (hora de Colombia).</p>
     <h4>Propiedad intelectual</h4><p>El software, el asistente, la marca Apex y sus diseños son propiedad de Apex Corporation. El restaurante conserva la propiedad de su marca, su carta y sus fotos.</p>
     <h4>Ley aplicable</h4><p>Estos términos se rigen por las leyes de la República de Colombia.</p>

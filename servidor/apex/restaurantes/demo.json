@@ -343,7 +343,6 @@
         "gluten"
       ],
       "foto": "/web/fotos/torta.jpg",
-      "modelo3d": "/web/modelos/torta.glb",
       "explicacion": "Postre de chocolate en capas.",
       "picante": 0
     },
