@@ -876,7 +876,7 @@ def test_la_demo_tiene_fotos_reales_con_credito(c):
 def test_la_demo_tiene_platos_en_3d(c):
     m = c.get("/v1/menu/demo").json()["menu"]
     en3d = [p for p in m if p.get("modelo3d")]
-    assert len(en3d) >= 16
+    assert [p["id"] for p in en3d] == ["torta"]                 # solo modelos de calidad (escaneados o hechos a mano)
     for p in en3d:
         g = c.get(p["modelo3d"])
         assert g.status_code == 200 and g.content[:4] == b"glTF" and len(g.content) < 1_500_000, p["id"]
