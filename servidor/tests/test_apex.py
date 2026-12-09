@@ -586,6 +586,9 @@ def test_sitio_de_la_empresa(c):
     assert [g["id"] for g in guion][-2:] == ["precios", "contacto"]
     todo = " ".join(f["txt"] for g in guion for fs in g["frases"].values() for f in fs) + r.text
     assert "3D" not in todo and "realidad aumentada" not in todo and "automáticamente" not in todo   # nada que no hacemos
+    js = c.get("/web/sitio/sitio.js").text
+    for viejo in ("5 a 7", "5 to 7", "Instalación remota", "Remote installation", "Instalação remota", "verificación de pagos"):
+        assert viejo not in r.text and viejo not in js, viejo                  # ya no se cobra ni se demora la instalación
     assert "$150.000" in r.text and "$120.000" in r.text and "Primer mes gratis" in r.text and "permanencia" in r.text
     for g in guion:
         for frases in g["frases"].values():
