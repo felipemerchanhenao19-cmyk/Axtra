@@ -12,12 +12,22 @@ CHROME = next(c for c in ["/opt/pw-browsers/chromium", "/opt/pw-browsers/chromiu
 ap = argparse.ArgumentParser()
 ap.add_argument("salida")
 ap.add_argument("--png", default="")
+ap.add_argument("--firma", default="", help="PNG transparente con la firma de APEX (no se guarda en el repositorio)")
 for k in ["nombre", "cc", "ciudad", "codigo", "correo", "whatsapp", "fecha", "numero"]:
     ap.add_argument("--" + k, default="")
 A = ap.parse_args()
 def campo(v): return f'<b class="v">{escape(v)}</b>' if v else '<span class="l"></span>'
 def fila(etiqueta, v): return f'<div class="fila"><i>{etiqueta}</i>{campo(v)}</div>'
+def fila_ciudad_codigo():
+    """Si solo viene el código, la ciudad queda en línea para llenar a mano."""
+    if A.codigo and not A.ciudad:
+        return f'<div class="fila"><i>Ciudad · código</i><span class="l"></span><b class="v" style="flex:0;white-space:nowrap">&nbsp;· código {escape(A.codigo)}</b></div>'
+    return fila("Ciudad · código", " · ".join(x for x in [A.ciudad, A.codigo] if x))
 def dato(v): return escape(v) if v else "________"
+FIRMA = ""
+if A.firma:
+    import base64
+    FIRMA = '<img alt="" src="data:image/png;base64,' + base64.b64encode(open(A.firma, "rb").read()).decode() + '">'
 
 LOGO = ('<svg viewBox="0 0 100 100" width="34" height="34"><rect x="1" y="1" width="98" height="98" rx="18" fill="#16253d" stroke="#c9a86b" stroke-width="2"/>'
         '<path d="M27 73 L50 27 L73 73 M36 55 H64" stroke="#c9a86b" stroke-width="7" fill="none" stroke-linejoin="round"/></svg>')
@@ -66,9 +76,10 @@ body { font: 8.5pt/1.4 "Figtree", sans-serif; color: #1d2738; -webkit-print-colo
 .clave div { padding: 5px 10px 6px; } .clave div + div { border-left: 1px solid #d9dfe8; }
 .clave div:nth-child(2) { background: #0f1b2e; border-left: 0; } .clave div:nth-child(2) strong { color: #d9bf8c; } .clave div:nth-child(2) span { color: #c9d3e0; }
 .clave strong { display: block; font-size: 11pt; font-weight: 800; color: #0f1b2e; } .clave span { font-size: 6.8pt; color: #5d6b80; }
-.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 4px; }
+.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 18px; }
 .firmas > div { font-size: 7.6pt; line-height: 1.5; }
-.firmas .raya { height: 30px; border-bottom: 1.2px solid #0f1b2e; margin-bottom: 4px; }
+.firmas .raya { height: 30px; border-bottom: 1.2px solid #0f1b2e; margin-bottom: 4px; position: relative; }
+.firmas .raya img { position: absolute; left: 18px; bottom: 3px; height: 56px; }
 .firmas h5 { font-size: 6.6pt; letter-spacing: .24em; color: #a8823f; margin-bottom: 2px; }
 </style>"""
 
@@ -81,14 +92,14 @@ HTML = f"""<!doctype html><html><head><meta charset="utf-8">{FUENTES}{CSS}</head
 </div>
 <div class="datos">
   <div><h4>APEX</h4>{fila("Marca", "APEX CORPORATION")}{fila("Firma por APEX", "Felipe Henao · socio fundador")}{fila("Domicilio", "Tuluá, Valle del Cauca")}{fila("Contacto", "apexcorporation@axtra.chat · 310 789 7960")}</div>
-  <div><h4>EL CLOSER</h4>{fila("Nombre", A.nombre)}{fila("C.C.", A.cc)}{fila("Ciudad · código", " · ".join(x for x in [A.ciudad, A.codigo] if x))}{fila("Correo · WhatsApp", " · ".join(x for x in [A.correo, A.whatsapp] if x))}</div>
+  <div><h4>EL CLOSER</h4>{fila("Nombre", A.nombre)}{fila("C.C.", A.cc)}{fila_ciudad_codigo()}{fila("Correo · WhatsApp", " · ".join(x for x in [A.correo, A.whatsapp] if x))}</div>
 </div>
 <p class="intro">Entre <b>APEX CORPORATION</b>, en adelante «APEX», representada por <b>FELIPE HENAO</b>, socio fundador y uno de sus principales dueños, quien actúa en nombre de APEX, y la persona identificada arriba como closer, en adelante «EL CLOSER», se celebra este contrato de prestación de servicios comerciales:</p>
 {CLAVE}
 {cuerpo}
 <div class="firmas">
   <div><div class="raya"></div><h5>EL CLOSER</h5>Nombre: {escape(A.nombre)}<br>C.C.: {escape(A.cc)} &nbsp;&nbsp; Fecha:</div>
-  <div><div class="raya"></div><h5>APEX CORPORATION</h5>Felipe Henao · socio fundador, en nombre de APEX<br>Fecha:</div>
+  <div><div class="raya">{FIRMA}</div><h5>APEX CORPORATION</h5>Felipe Henao · socio fundador, en nombre de APEX<br>Fecha: {escape(A.fecha) if A.firma else ""}</div>
 </div>
 </div></body></html>"""
 
