@@ -77,7 +77,7 @@ def test_validaciones_del_domicilio(c, axtra):
 def test_el_orbe_de_domicilios_no_envia_ni_llama_mesero(c, axtra):
     r = config.localizar(config.restaurante("domicilios"), "")
     nombres = {h["function"]["name"] for h in orbe.herramientas(r)}
-    assert nombres == {"agregar_plato", "quitar_plato", "ver_pedido"}
+    assert nombres == {"agregar_plato", "quitar_plato", "cambiar_plato", "ver_pedido"}
     assert "Continuar" in orbe.instrucciones(r, "domicilio") and "A DOMICILIO" in orbe.instrucciones(r, "domicilio")
     s = sesion_dom(c)
     assert accion(c, s, "mesero").status_code == 400

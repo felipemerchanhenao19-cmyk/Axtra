@@ -99,7 +99,7 @@ async def cors(request: Request, call_next):
     if permitido:
         resp.headers["Access-Control-Allow-Origin"] = origen
         resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Apex-Sesion, X-Apex-Secreto"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Apex-Sesion, X-Apex-Secreto, X-Apex-Interrumpio"
         resp.headers["Access-Control-Max-Age"] = "600"
     resp.headers["Vary"] = "Origin"
     if not request.url.path.startswith("/v1/"):
@@ -309,7 +309,8 @@ async def turno(request: Request):
         if orbe.menciona_alergia(texto):                 # alergia: queda en el pedido y, en una mesa, llega un mesero a confirmar
             if db.anotar_alerta(s["id"], texto[:160]) and s["mesa"] != "domicilio":
                 db.llamar_mesero(r["id"], s["mesa"], f"Alergia: «{texto[:140]}»")
-        res = await asyncio.to_thread(orbe.conversar, r, s, {"role": "user", "content": texto[:600]})
+        res = await asyncio.to_thread(orbe.conversar, r, s, {"role": "user", "content": texto[:600]},
+                                      interrumpio=request.headers.get("x-apex-interrumpio") == "1")
         t.append(time.perf_counter())
     except orbe.SinRanura as e:
         log.warning("turno de voz falló: %s", e)

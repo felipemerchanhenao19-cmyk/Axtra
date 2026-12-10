@@ -109,6 +109,16 @@ HERRAMIENTAS = [
             "plato_id": {"type": "string"}, "cantidad": {"type": "integer", "minimum": 1}},
             "required": ["plato_id"]}}},
     {"type": "function", "function": {
+        "name": "cambiar_plato",
+        "description": "Cambia un plato que YA está en el pedido: quitarle o cambiarle algo («sin frijoles», «la salsa aparte», «sin hielo»). "
+                       "Úsala en vez de agregar_plato cuando el cliente habla de un plato que ya pidió; así no se duplica.",
+        "parameters": {"type": "object", "properties": {
+            "plato_id": {"type": "string", "description": "id del plato en el menú"},
+            "nota": {"type": "string", "description": "la petición COMPLETA para la cocina, con los cambios anteriores que sigan valiendo "
+                                                      "(p. ej. 'sin cebolla, sin frijoles'); vacía para quitar los cambios"},
+            "cantidad": {"type": "integer", "minimum": 1, "description": "cuántos de ese plato llevan el cambio; si no lo dice, todos"}},
+            "required": ["plato_id", "nota"]}}},
+    {"type": "function", "function": {
         "name": "ver_pedido", "description": "Devuelve el pedido actual de la mesa (platos, cantidades y total).",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
@@ -207,9 +217,16 @@ MENÚ (no existe nada más):
 INFORMACIÓN DEL RESTAURANTE: {r.get('info', '')}{entrega}
 {_ventas(r)}
 REGLAS:
+0. ESTILO: habla como un mesero de verdad, directo y cálido, sin frases de relleno ni clichés de vendedor. NO digas
+   «¡Excelente elección!», «¡Le va a encantar!», «¡Claro que sí!», «¡Por supuesto!», «¡Con mucho gusto!», «¡Qué buena pregunta!»,
+   «Estoy aquí para ayudarle», «No dude en…» ni «¿Hay algo más en lo que pueda ayudarle?». No repitas lo que el cliente acaba de
+   decir ni la misma frase de turnos anteriores. Responde a lo que preguntó y, si hace falta, una pregunta corta.
 1. Habla solo del menú, el restaurante y el pedido. Si preguntan otra cosa, di con amabilidad que solo puedes
    ayudar con el menú y el pedido.
 2. Nunca inventes platos, precios, ingredientes ni promociones. Si no sabes algo, {ayuda}.
+   PRODUCTOS QUE NO ESTÁN EN EL MENÚ: si el cliente pide o pregunta por algo que no aparece en el MENÚ (una hamburguesa, una
+   cerveza, una marca de gaseosa…), dile claramente que ese producto no lo manejamos en el restaurante y ofrece lo más parecido
+   que SÍ hay en el menú. Nunca digas que lo hay, que lo vas a consultar ni que lo puedes pedir.
 3. Usa agregar_plato SOLO cuando el cliente pida ese plato en su último mensaje, o diga que sí a algo que tú le
    acabas de ofrecer. Sugerir es preguntar: nunca agregues nada sin que el cliente lo pida. Usa la cantidad que
    dijo (si no dijo, 1) y llama agregar_plato una sola vez por plato. Si cambia de opinión, quitar_plato.
@@ -217,8 +234,11 @@ REGLAS:
 5. MUCHOS CLIENTES SON TURISTAS y no conocen los platos. Si preguntan qué es un plato o con qué viene, explícalo con «qué es»
    y sus ingredientes del menú, en su idioma y con tus palabras (no leas las etiquetas del menú como «qué es:»), y di si pica.
    Nunca agregues ingredientes que el menú no dice.
-6. CAMBIOS: si pide un plato sin algo o con un cambio («sin cebolla», «sin picante», «la salsa aparte»), pon ese cambio en la nota
+6. CAMBIOS: si pide un plato NUEVO sin algo o con un cambio («sin cebolla», «sin picante», «la salsa aparte»), pon ese cambio en la nota
    de agregar_plato en pocas palabras y dile que le avisas a la cocina. No prometas que siempre se puede.
+   Si el plato YA ESTÁ en su pedido y quiere cambiarlo («la bandeja sin frijoles», «mejor el jugo sin azúcar»), usa cambiar_plato
+   (NO agregar_plato, que lo duplica). Si tiene varios iguales y no es claro a cuántos aplica, pregúntale.
+   Si quiere cambiar un plato por otro («mejor cámbiela por un ajiaco»), usa quitar_plato y luego agregar_plato.
    La nota para la cocina va en español, pero al cliente háblale SOLO en su idioma (no le repitas la nota en español).
    Nunca digas que un plato «está listo»: di que quedó en su pedido.
 7. ALERGIAS (muy importante, la salud del cliente va primero):
@@ -258,12 +278,13 @@ def resumen(r: dict, items: list) -> dict:
 def ejecutar(r: dict, s, nombre: str, args: dict) -> dict:
     sid, mesa = s["id"], s["mesa"]
     items = db.carrito(sid)
-    if nombre in ("agregar_plato", "quitar_plato", "confirmar_pedido") and not mesa_abierta(r, mesa):
+    if nombre in ("agregar_plato", "quitar_plato", "cambiar_plato", "confirmar_pedido") and not mesa_abierta(r, mesa):
         return {"ok": False, "error": "La mesa está cerrada. Pide al cliente que llame a un mesero."}
     if nombre == "agregar_plato":
         p = _plato(r, args.get("plato_id", ""))
         if not p:
-            return {"ok": False, "error": "Ese plato no está en el menú.", "menu": [x["nombre"] for x in r["menu"]]}
+            return {"ok": False, "no_existe": True, "error": "Ese producto no está en el menú. Dile al cliente que ese producto no lo "
+                    "manejamos en el restaurante y ofrécele lo más parecido que sí hay.", "menu": [x["nombre"] for x in r["menu"]]}
         if p.get("disponible") is False:            # carta viva: agotado o fuera de su horario
             cuando = f"; se sirve {p['horario_texto']}" if p.get("no_disponible") == "horario" and p.get("horario_texto") else ""
             aviso = f"{p['nombre']} se agotó por hoy." if p.get("no_disponible") == "agotado" else f"{p['nombre']} se sirve {p.get('horario_texto', '')}."
@@ -292,6 +313,37 @@ def ejecutar(r: dict, s, nombre: str, args: dict) -> dict:
                 quedan.append(i)
         db.guardar_carrito(sid, quedan)
         return {"ok": bool(p), **resumen(r, quedan)}
+    if nombre == "cambiar_plato":
+        p = _plato(r, args.get("plato_id", ""))
+        lineas = [i for i in items if p and i["id"] == p["id"]]
+        if not lineas:
+            return {"ok": False, "error": "Ese plato no está en el pedido. Si el cliente lo quiere, usa agregar_plato con la nota.",
+                    **resumen(r, items)}
+        nota = str(args.get("nota") or "")[:120]
+        hay = sum(i["cantidad"] for i in lineas)
+        try:
+            cant = max(1, min(hay, int(args.get("cantidad") or hay)))
+        except (TypeError, ValueError):
+            cant = hay
+        falta = cant                     # se sacan primero de las líneas que todavía no tienen esa nota
+        for i in sorted(lineas, key=lambda x: x.get("nota", "") == nota):
+            if i.get("nota", "") == nota:
+                continue
+            q = min(falta, i["cantidad"])
+            i["cantidad"] -= q
+            falta -= q
+            if not falta:
+                break
+        movidos = cant - falta
+        items = [i for i in items if i["cantidad"] > 0]
+        if movidos:
+            destino = next((i for i in items if i["id"] == p["id"] and i.get("nota", "") == nota), None)
+            if destino:
+                destino["cantidad"] += movidos
+            else:
+                items.append({"id": p["id"], "nombre": p["nombre"], "precio": p["precio"], "cantidad": movidos, "nota": nota})
+        db.guardar_carrito(sid, items)
+        return {"ok": True, "cambiado": p["nombre"], "nota": nota, "cantidad": cant, **resumen(r, items)}
     if nombre == "ver_pedido":
         return {"ok": True, **resumen(r, items)}
     if nombre == "confirmar_pedido":
@@ -440,6 +492,26 @@ def permitir_agregar(r: dict, entrada: dict, anterior: str, args: dict, ya: set)
     return {"ok": True, "cantidad": cant}
 
 
+MAS = {"otra", "otro", "otras", "otros", "mas", "adicional", "another", "more", "extra", "outra", "outro", "mais", "encore", "autre",
+       "noch", "weitere", "weiteren", "ещё", "еще", "другой", "другую"}
+
+
+def es_cambio(r: dict, entrada: dict, args: dict, items: list) -> bool:
+    """El modelo a veces usa agregar_plato para «la bandeja sin frijoles» cuando la bandeja ya estaba pedida: eso la duplicaba.
+    Es un cambio si trae nota, el plato ya está en el pedido y el cliente no pidió otro ni una cantidad mayor a uno."""
+    p = _plato(r, args.get("plato_id", ""))
+    if not p or not str(args.get("nota") or "").strip() or not any(i["id"] == p["id"] for i in items):
+        return False
+    texto = str(entrada.get("content", ""))
+    if texto.startswith("[Acción en la pantalla]"):
+        return False
+    palabras = set(_palabras(texto))
+    if palabras & (MAS - {"mas"} if r.get("idioma") == "pt" else MAS):     # en portugués «mas» es «pero»
+        return False
+    cant = _nombrado(p, texto, (r.get("nombres_originales") or {}).get(p["id"], ""))
+    return not (cant and cant > 1)
+
+
 def _args(texto) -> dict:
     if isinstance(texto, dict):
         return texto
@@ -513,7 +585,7 @@ def anotado(r: dict, cambios: list) -> str:
             partes.append(nombre + (con_cambio if c.get("nota") else ""))
         return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + y + partes[-1]
 
-    mas = [c for c in cambios if c["accion"] == "agregar"]
+    mas = [c for c in cambios if c["accion"] in ("agregar", "cambiar")]
     menos = [c for c in cambios if c["accion"] == "quitar"]
     if mas:
         return agrego.format(lista(mas))
@@ -539,11 +611,15 @@ def _compacto(m: dict) -> dict:
     return {**m, "content": json.dumps(corto, ensure_ascii=False)}
 
 
-def conversar(r: dict, s, entrada: dict) -> dict:
-    """entrada: {"role": "user", "content": ...} (lo que dijo el cliente o una acción en la pantalla). Devuelve el texto que dirá el orbe y qué pasó."""
+def conversar(r: dict, s, entrada: dict, interrumpio: bool = False) -> dict:
+    """entrada: {"role": "user", "content": ...} (lo que dijo el cliente o una acción en la pantalla). Devuelve el texto que dirá el orbe y qué pasó.
+    interrumpio: el cliente le habló encima al orbe y este se calló; no oyó el final de la respuesta anterior."""
     historial = db.historial(s["id"])
     anterior = next((m.get("content") or "" for m in reversed(historial) if m.get("role") == "assistant"), "")
     extra = datos_alergia(r, str(entrada.get("content") or "")) if not str(entrada.get("content") or "").startswith("[Acción") else ""
+    if interrumpio and historial:
+        extra += ("\n[El cliente te interrumpió mientras hablabas y no oyó el final de tu respuesta anterior (esto no lo dijo el cliente). "
+                  "No la repitas ni te disculpes: responde directo a lo que dice ahora.]")
     mensajes = historial + [{**entrada, "content": entrada["content"] + extra} if extra else entrada]   # entrada sigue siendo lo que dijo
     sistema = instrucciones(r, s["mesa"])
     hechos = {"confirmado": None, "pedido": None, "frase": ""}
@@ -575,6 +651,9 @@ def conversar(r: dict, s, entrada: dict) -> dict:
         for t in llamadas:
             f = t.get("function", {})
             args = _args(f.get("arguments"))
+            if f.get("name") == "agregar_plato" and es_cambio(r, entrada, args, db.carrito(s["id"])):
+                f = {**f, "name": "cambiar_plato"}
+                args = {"plato_id": args.get("plato_id", ""), "nota": args.get("nota", "")}
             if f.get("name") == "agregar_plato":
                 permiso = permitir_agregar(r, entrada, anterior, args, agregados)
                 if permiso["ok"]:
@@ -590,8 +669,11 @@ def conversar(r: dict, s, entrada: dict) -> dict:
                 salida = ejecutar(r, s, f.get("name", ""), args)
                 if f.get("name") == "quitar_plato" and salida.get("ok") and (p := _plato(r, args.get("plato_id", ""))):
                     cambios.append({"accion": "quitar", "plato": p["nombre"], "cantidad": args.get("cantidad") or 1})
-            if salida.get("ok") and f.get("name") in ("agregar_plato", "quitar_plato", "confirmar_pedido"):
-                hizo = {"agregar_plato": "agregar", "quitar_plato": "quitar", "confirmar_pedido": "confirmar"}[f["name"]]
+                if f.get("name") == "cambiar_plato" and salida.get("ok"):
+                    cambios.append({"accion": "cambiar", "plato": salida["cambiado"], "cantidad": salida["cantidad"], "nota": salida["nota"] or "-"})
+            if salida.get("ok") and f.get("name") in ("agregar_plato", "quitar_plato", "cambiar_plato", "confirmar_pedido"):
+                hizo = {"agregar_plato": "agregar", "quitar_plato": "quitar", "cambiar_plato": "cambiar",
+                        "confirmar_pedido": "confirmar"}[f["name"]]
             if f.get("name") == "confirmar_pedido" and salida.get("ok"):
                 hechos["confirmado"] = salida
             if "platos" in salida:
