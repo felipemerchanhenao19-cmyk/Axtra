@@ -2,6 +2,7 @@
 madre) por su ranura privada. Los datos de cada restaurante están en restaurantes/*.json."""
 import json
 import os
+import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -11,6 +12,7 @@ AUDIO_DIR = DATA_DIR / "audio"
 AUDIO_DIR.mkdir(exist_ok=True)
 RANURA_URL = os.getenv("RANURA_URL", "http://axtra:8090").rstrip("/")
 RANURA_CLAVE = os.getenv("RANURA_CLAVE", "")
+PRECALENTAR = os.getenv("APEX_PRECALENTAR", "1") == "1"      # grabar de antemano las respuestas más comunes
 MODO_DESARROLLO = os.getenv("APEX_MODO", "") == "desarrollo"     # permite http://localhost como origen
 COP_POR_USD = float(os.getenv("APEX_COP_POR_USD", "4000"))
 
@@ -66,6 +68,15 @@ def restaurante(rid: str):
 
 
 
+VARIANTE = re.compile(r".+_\d+$")      # «eleccion_2»: otra forma de decir «eleccion»
+
+
+def _frases_idioma(base: dict, propias: dict, mismo_idioma: bool = False) -> dict:
+    """Las frases del idioma. Las variantes (eleccion_2…) que el idioma no tiene traducidas no se heredan del español:
+    así nunca suena una frase en español en una mesa que habla inglés."""
+    return {**{k: v for k, v in base.items() if mismo_idioma or not VARIANTE.match(k) or k in propias}, **propias}
+
+
 def localizar(r: dict, idioma: str) -> dict:
     """El restaurante visto en otro idioma: carta, frases y voz traducidas (los id de los platos no cambian)."""
     base = r.get("idioma", "es")
@@ -78,5 +89,5 @@ def localizar(r: dict, idioma: str) -> dict:
              "grupo": (t.get("grupos") or {}).get(p.get("grupo"), p.get("grupo"))} for p in r["menu"]]
     return {**r, "idioma": idioma or base, "idioma_base": base, "idioma_nombre": t.get("nombre", idioma), "menu": menu,
             "nombre": t.get("restaurante", r["nombre"]),
-            "frases": {**r["frases"], **(t.get("frases") or {})}, "voz": {**r["voz"], **(t.get("voz") or {})},
+            "frases": _frases_idioma(r["frases"], t.get("frases") or {}, (idioma or base) == base), "voz": {**r["voz"], **(t.get("voz") or {})},
             "nombres_originales": {p["id"]: p["nombre"] for p in r["menu"]}}

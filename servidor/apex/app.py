@@ -212,6 +212,7 @@ def crear_sesion(p: PedidoSesion, request: Request):
         raise HTTPException(423, "Este servicio está pausado por el momento. Pida ayuda al personal del restaurante.")
     idioma = p.idioma if p.idioma in (r.get("idiomas") or {}) else ""
     r = config.localizar(r, idioma)
+    orbe.precalentar(r)                                  # las respuestas más comunes quedan grabadas: suenan al instante
     if r.get("ejemplo") or r.get("domicilio"):
         # Ejemplo o domicilios: sin mesas, cada persona que abre el link tiene su propia conversación.
         # En el demo, si el link trae una mesa que existe, el pedido llega a esa mesa en la caja (para mostrarla funcionando).
@@ -341,6 +342,18 @@ def _anotar(r: dict, s, accion: str, frase: str):
         {"role": "assistant", "content": r["frases"][frase]}])
 
 
+def _variante(r: dict, s, base: str) -> str:
+    """Alterna las frases grabadas parecidas («eleccion», «eleccion_2»…) para no decir siempre lo mismo:
+    elige la que hace más tiempo no dice (o nunca ha dicho)."""
+    opciones = [k for k in r["frases"] if k == base or re.fullmatch(re.escape(base) + r"_\d+", k)]
+    if len(opciones) < 2:
+        return base
+    dichas = [m.get("content") for m in db.historial(s["id"]) if m.get("role") == "assistant"]
+    def ultima_vez(k):
+        return max((i for i, t in enumerate(dichas) if t == r["frases"][k]), default=-1)
+    return min(opciones, key=lambda k: (ultima_vez(k), opciones.index(k)))
+
+
 def _ya_dijo(r: dict, s, frase: str) -> bool:
     texto = r["frases"].get(frase)
     return bool(texto) and any(m.get("role") == "assistant" and m.get("content") == texto for m in db.historial(s["id"]))
@@ -367,7 +380,7 @@ def accion(a: Accion, request: Request):
         if not res.get("ok"):
             raise HTTPException(409, res.get("aviso") or res.get("error", "no se pudo agregar"))
         sug, ids = ventas.get("sugerir") or {}, {p["id"] for p in res["platos"]}
-        frase = "eleccion"
+        frase = _variante(r, s, "eleccion")
         disponibles = {p["id"] for p in r["menu"] if p.get("disponible") is not False}
         if a.plato_id in sug.get("si_pide", []) and sug.get("ofrecer") not in ids and sug.get("ofrecer") in disponibles \
                 and "sugerir" in r["frases"] and not _ya_dijo(r, s, "sugerir"):
@@ -376,7 +389,7 @@ def accion(a: Accion, request: Request):
         return _respuesta(r, s, frase=frase, pedido=res, sugerir=sug.get("ofrecer") if frase == "sugerir" else None)
     if a.tipo == "quitar":
         res = orbe.ejecutar(r, s, "quitar_plato", {"plato_id": a.plato_id, "cantidad": a.cantidad})
-        frase = "quitado" if "quitado" in r["frases"] else "eleccion"
+        frase = _variante(r, s, "quitado") if "quitado" in r["frases"] else _variante(r, s, "eleccion")
         _anotar(r, s, f"Quitó {a.plato_id} de su pedido.", frase)
         return _respuesta(r, s, frase=frase, pedido=res)
     if a.tipo == "confirmar":
@@ -592,6 +605,7 @@ def idioma(c: CambioIdioma, request: Request):
         raise HTTPException(404, "idioma no disponible")
     db.cambiar_idioma(s["id"], c.idioma)
     r = config.localizar(_restaurante(s["restaurante"]), c.idioma)
+    orbe.precalentar(r)
     return {"frases": _frases(r), "saludo": r["frases"]["saludo"]}
 
 

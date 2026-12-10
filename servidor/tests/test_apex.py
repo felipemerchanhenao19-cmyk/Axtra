@@ -3,6 +3,7 @@ frases grabadas, costo en pesos, respaldo y panel."""
 import base64
 import copy
 import json
+import os
 from datetime import datetime
 
 import pytest
@@ -187,7 +188,14 @@ def test_la_mesa_suma_los_pedidos_de_cada_persona(c, monkeypatch):
     assert sesion(c, "3").status_code == 409            # tope de personas conectadas en una mesa
 
 
-def test_turno_completo_con_herramientas(c, axtra):
+@pytest.fixture
+def sin_rapido(monkeypatch):
+    """El demo responde rápido al pedir (sin volver a pensar); estas pruebas revisan el camino en que sí piensa."""
+    antes = config.restaurante
+    monkeypatch.setattr(config, "restaurante", lambda rid: {**antes(rid), "experimentos": {}} if antes(rid) else None)
+
+
+def test_turno_completo_con_herramientas(c, axtra, sin_rapido):
     abrir(c, "2")
     s = sesion(c, "2").json()
     axtra.guion = [herramienta("agregar_plato", {"plato_id": "ajiaco"}), texto("Excelente, un ajiaco santafereño.")]
@@ -501,7 +509,7 @@ def test_la_frase_cambia_de_direccion_si_cambia_la_voz(c, monkeypatch):
 
 
 
-def test_si_el_cerebro_falla_despues_de_agregar_no_dice_que_fallo(c, axtra):
+def test_si_el_cerebro_falla_despues_de_agregar_no_dice_que_fallo(c, axtra, sin_rapido):
     """Lo que vio Felipe: «el sistema de voz está fallando», pero los platos sí quedaban agregados."""
     s = sesion(c, "1").json()
     axtra.oido = "dos ajiacos"
@@ -511,7 +519,7 @@ def test_si_el_cerebro_falla_despues_de_agregar_no_dice_que_fallo(c, axtra):
     assert _platos(r["pedido"]["platos"]) == {"Ajiaco santafereño": 2}        # la pantalla ve lo que de verdad se agregó
 
 
-def test_si_tambien_falla_la_voz_dice_la_frase_grabada_y_no_que_el_sistema_fallo(c, axtra, monkeypatch):
+def test_si_tambien_falla_la_voz_dice_la_frase_grabada_y_no_que_el_sistema_fallo(c, axtra, monkeypatch, sin_rapido):
     s = sesion(c, "1").json()
     axtra.oido = "un ajiaco"
     axtra.guion = [herramienta("agregar_plato", {"plato_id": "ajiaco"}), "falla"]
@@ -660,9 +668,15 @@ def test_experimento_rapido_responde_con_frase_grabada(c, axtra):
     s = c.post("/v1/sesion", json={"restaurante": "pruebas_rapido", "mesa": "1"}, headers=ORIGEN).json()
     axtra.guion = [herramienta("agregar_plato", {"plato_id": "ajiaco"}), texto("esto no se debe pedir")]
     r = turno(c, s).json()
-    assert r["texto"] == "Anotado: Ajiaco santafereño. ¿Desea algo más?" and r["audio"]   # dice lo que anotó, sin volver a pensar
+    # Plato fuerte sin bebida: ofrece la limonada con su frase grabada (vende y suena al instante), sin volver a pensar
+    assert r["texto"].startswith("Quedó en su pedido. ¿Le traigo una limonada") and r["frase"].startswith("/v1/frase/pruebas_rapido/sugerir")
     assert r["pedido"]["platos"][0]["id"] == "ajiaco"
     assert [x for x, _ in axtra.llamadas].count("/pensar") == 1          # una sola vuelta del cerebro
+    axtra.llamadas.clear(); axtra.oido = "y una bandeja paisa"
+    axtra.guion = [herramienta("agregar_plato", {"plato_id": "bandeja"}), texto("esto no se debe pedir")]
+    r = turno(c, s).json()                                               # ya la ofreció: ahora dice lo que anotó (otra forma)
+    assert r["texto"] == "Listo, Bandeja paisa en su pedido. ¿Algo más?" and r["audio"]
+    assert [x for x, _ in axtra.llamadas].count("/pensar") == 1
     # Con un cambio para la cocina, el orbe sí piensa su respuesta (reglas de cambios y alergias)
     axtra.llamadas.clear(); axtra.oido = "un omelet ranchero sin cebolla"
     axtra.guion = [herramienta("agregar_plato", {"plato_id": "omelet", "nota": "sin cebolla"}), texto("Listo, le aviso a la cocina.")]
@@ -1074,3 +1088,35 @@ def test_si_el_cliente_interrumpe_el_cerebro_lo_sabe(c, axtra):
     axtra.guion = [texto("Listo.")]
     turno(c, s)                                                       # sin interrupción: no se agrega nada
     assert "interrumpió" not in [j for ruta, j in axtra.llamadas if ruta == "/pensar"][-1]["mensajes"][-1]["content"]
+
+
+
+def test_frases_al_pedir_se_alternan(c):
+    s = sesion(c, "1").json()
+    dichas = [accion(c, s, "pedir", plato_id=p).json()["frase"].split("?")[0] for p in ("limonada", "torta", "obleas", "limonada", "torta")]
+    assert dichas[:4] == ["/v1/frase/demo/eleccion", "/v1/frase/demo/eleccion_2", "/v1/frase/demo/eleccion_3", "/v1/frase/demo/eleccion_4"]
+    assert dichas[4] == "/v1/frase/demo/eleccion"                        # vuelve a la que hace más tiempo no dice
+
+
+def test_variantes_no_se_heredan_en_otro_idioma():
+    r = config.restaurante("demo")
+    en = config.localizar(r, "en")["frases"]
+    assert en["eleccion_2"] == "Noted. What else can I get you?"
+    sin = config.localizar({**r, "idiomas": {**r["idiomas"], "en": {**r["idiomas"]["en"], "frases": {"eleccion": "Done."}}}}, "en")["frases"]
+    assert "eleccion_2" not in sin and sin["eleccion"] == "Done."        # nunca una variante en español en una mesa en inglés
+
+
+def test_anotado_alterna_la_forma_de_decirlo():
+    es = {"idioma": "es"}
+    c1 = [{"accion": "agregar", "plato": "Ajiaco santafereño", "cantidad": 1}]
+    textos = {orbe.anotado(es, c1, vez) for vez in range(4)}
+    assert len(textos) == 4 and all("Ajiaco santafereño" in t for t in textos)
+
+
+def test_la_voz_de_axtra_queda_guardada_para_siempre(c, axtra, monkeypatch):
+    r = {**config.restaurante("demo"), "voz": {"axtra": True, "edge": "es-ES-AlvaroNeural"}}
+    orbe.voz(r, "Prueba de caché")
+    for f in config.AUDIO_DIR.glob("*.edge.mp3"):                       # aunque el archivo tenga más de una hora
+        os.utime(f, (1, 1))
+    orbe.voz(r, "Prueba de caché")
+    assert [x for x, _ in axtra.llamadas].count("/voz") == 1
