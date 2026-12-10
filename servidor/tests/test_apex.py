@@ -138,7 +138,7 @@ def test_sesion_trae_frases_grabadas(c):
 def test_frase_fija_se_genera_una_vez(c, axtra):
     a = c.get("/v1/frase/demo/eleccion")
     b = c.get("/v1/frase/demo/eleccion")
-    assert a.content == b.content == "ID3¡Excelente elección! ¡Le va a encantar!".encode()
+    assert a.content == b.content == "ID3Listo, quedó en su pedido. ¿Algo más?".encode()
     assert [x for x, _ in axtra.llamadas].count("/voz") == 1        # la segunda vez sale del caché: gratis
     assert c.get("/v1/frase/demo/inventada").status_code == 404
 
@@ -1003,3 +1003,74 @@ def test_agregar_plato_y_foto(c):
     assert g.status_code == 200 and g.content == jpeg and g.headers["content-type"] == "image/jpeg"
     assert c.get("/v1/foto/demo/..%2F..%2Forbes.db").status_code == 404
     assert c.post("/v1/caja/demo/carta/ajiaco", json={"precio": 1}).status_code == 401      # sin PIN no se cambia nada
+
+
+# ---------------- Cambiar un plato que ya está en el pedido ----------------
+def _fila_sesion(s):
+    return db.sesion(s["sesion"])
+
+
+def _lineas(r):
+    return sorted((p["plato"], p["cantidad"], p.get("nota", "")) for p in r["pedido"]["platos"])
+
+
+def test_cambiar_plato_reescribe_la_comanda_sin_duplicar(c, axtra):
+    s = sesion(c, "1").json()
+    accion(c, s, "pedir", plato_id="bandeja")
+    axtra.oido = "la bandeja pero sin frijoles"
+    axtra.guion = [herramienta("cambiar_plato", {"plato_id": "bandeja", "nota": "sin frijoles"}), texto("Le aviso a la cocina: sin frijoles.")]
+    r = turno(c, s).json()
+    assert _lineas(r) == [("Bandeja paisa", 1, "sin frijoles")]
+
+
+def test_agregar_con_nota_de_un_plato_ya_pedido_es_un_cambio(c, axtra):
+    s = sesion(c, "1").json()
+    accion(c, s, "pedir", plato_id="bandeja")
+    axtra.oido = "quiero la bandeja paisa sin frijoles"     # el cerebro se equivoca y usa agregar_plato: antes quedaban dos bandejas
+    axtra.guion = [herramienta("agregar_plato", {"plato_id": "bandeja", "nota": "sin frijoles"}), texto("Listo, sin frijoles.")]
+    assert _lineas(turno(c, s).json()) == [("Bandeja paisa", 1, "sin frijoles")]
+    axtra.oido = "y otra bandeja sin frijoles"              # aquí sí pide otra
+    axtra.guion = [herramienta("agregar_plato", {"plato_id": "bandeja", "nota": "sin frijoles"}), texto("Listo, otra.")]
+    assert _lineas(turno(c, s).json()) == [("Bandeja paisa", 2, "sin frijoles")]
+
+
+def test_cambiar_solo_una_de_varias(c, axtra):
+    s = sesion(c, "1").json()
+    accion(c, s, "pedir", plato_id="bandeja", cantidad=3)
+    axtra.oido = "una de las bandejas sin chicharrón"
+    axtra.guion = [herramienta("cambiar_plato", {"plato_id": "bandeja", "nota": "sin chicharrón", "cantidad": 1}), texto("Listo.")]
+    assert _lineas(turno(c, s).json()) == [("Bandeja paisa", 1, "sin chicharrón"), ("Bandeja paisa", 2, "")]
+
+
+def test_cambiar_un_plato_que_no_esta_en_el_pedido(c, axtra):
+    s = sesion(c, "1").json()
+    salida = orbe.ejecutar(config.restaurante("demo"), _fila_sesion(s), "cambiar_plato", {"plato_id": "ajiaco", "nota": "sin pollo"})
+    assert not salida["ok"] and "agregar_plato" in salida["error"]
+
+
+def test_producto_que_no_esta_en_el_menu(c, axtra):
+    s = sesion(c, "1").json()
+    salida = orbe.ejecutar(config.restaurante("demo"), _fila_sesion(s), "agregar_plato", {"plato_id": "hamburguesa doble"})
+    assert not salida["ok"] and salida["no_existe"] and "no lo manejamos" in salida["error"]
+    sistema = orbe.instrucciones(config.restaurante("demo"), "1")
+    assert "no lo manejamos en el restaurante" in sistema and "Excelente elección" in sistema      # la regla prohíbe el cliché
+
+
+def test_anotado_con_un_cambio():
+    es = {"idioma": "es"}
+    assert orbe.anotado(es, [{"accion": "cambiar", "plato": "Bandeja paisa", "cantidad": 1, "nota": "sin frijoles"}]) == \
+        "Anotado: Bandeja paisa con su cambio para la cocina. ¿Desea algo más?"
+
+
+def test_si_el_cliente_interrumpe_el_cerebro_lo_sabe(c, axtra):
+    s = sesion(c, "1").json()
+    accion(c, s, "pedir", plato_id="bandeja")                        # el orbe estaba hablando de la bandeja
+    axtra.oido = "espere, mejor sin frijoles"
+    axtra.guion = [texto("Listo.")]
+    c.post("/v1/turno", content=WEBM, headers={**ORIGEN, "Content-Type": "audio/webm", "X-Apex-Sesion": s["sesion"],
+                                                "X-Apex-Secreto": s["secreto"], "X-Apex-Interrumpio": "1"})
+    ultimo = [j for ruta, j in axtra.llamadas if ruta == "/pensar"][-1]["mensajes"][-1]["content"]
+    assert ultimo.startswith("espere, mejor sin frijoles") and "te interrumpió" in ultimo
+    axtra.guion = [texto("Listo.")]
+    turno(c, s)                                                       # sin interrupción: no se agrega nada
+    assert "interrumpió" not in [j for ruta, j in axtra.llamadas if ruta == "/pensar"][-1]["mensajes"][-1]["content"]

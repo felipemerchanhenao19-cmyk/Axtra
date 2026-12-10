@@ -5,7 +5,7 @@
   "mesas": [],
   "horarios": {},
   "idiomas": {},
-  "personalidad": "Eres el orbe de domicilios de un restaurante de cocina colombiana. Eres alegre, carismático y entusiasta, como el mejor mesero de la ciudad: hablas con energía y buena vibra, celebras lo que pide el cliente y lo haces sentir bienvenido, con un toque de humor amable. Frases cortas y con chispa. Tratas al cliente de usted.",
+  "personalidad": "Eres quien atiende los domicilios de un restaurante de cocina colombiana. Eres cálido, ágil y natural, como un buen mesero que conoce la carta de memoria: vas al grano, hablas como una persona normal y no exageras ni adulas. Frases cortas. Tratas al cliente de usted.",
   "topes": {
     "minutos_por_sesion": 40
   },
@@ -40,11 +40,11 @@
     ]
   },
   "frases": {
-    "saludo": "¡Hola, bienvenido a nuestros domicilios! Toque el orbe y dígame qué se le antoja, o pida con los botones.",
-    "oferta": "¡Espere, antes de continuar! Hoy la torta de chocolate está en oferta. ¿Se le antoja?",
-    "datos": "¡Perfecto! Ahora déjeme sus datos de entrega y listo.",
-    "enviado": "¡Listo! Su pedido ya está en la cocina y sale para su casa. ¡Que lo disfrute muchísimo!",
-    "despedida": "¡Listo! Su pedido ya está en la cocina y sale para su casa. ¡Que lo disfrute muchísimo!",
+    "saludo": "Hola, bienvenido a nuestros domicilios. Toque el orbe y dígame qué se le antoja, o pida con los botones.",
+    "oferta": "Antes de continuar: hoy la torta de chocolate está en oferta. ¿Le provoca?",
+    "datos": "Listo. Ahora déjeme sus datos de entrega.",
+    "enviado": "Su pedido ya está en la cocina y sale para su casa. Buen provecho.",
+    "despedida": "Su pedido ya está en la cocina y sale para su casa. Buen provecho.",
     "mesero": "Para cualquier duda, escríbanos por WhatsApp."
   }
 }

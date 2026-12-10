@@ -4,6 +4,7 @@
  * Axtra lo entiende (Groq Whisper), piensa (Groq) y responde con voz (Google). Las frases fijas
  * (saludo, «Muy buena elección», despedida…) ya están grabadas: suenan al instante y no cuestan.
  * Nada de lo que dice el orbe se muestra escrito: solo se escucha.
+ * Si el cliente le habla encima mientras el orbe habla, el orbe se calla y lo escucha (sin tocar nada).
  *
  * Uso en el menú de cualquier restaurante:
  *   <script src="https://api.axtra.chat/web/apex-voz.js"></script>
@@ -137,6 +138,8 @@
       if (res.texto) this.ontexto(res.texto, "orbe");
       if (!url || this.silencio) { if (temporal && url) URL.revokeObjectURL(url); if (res.sin_voz) this.onsinvoz(); return; }
       this._estado("hablando");
+      this.envolvente = null; this.corte = 0; this.inicioHabla = Date.now();
+      this._envolvente(url);
       await new Promise((listo) => {
         this.alTerminar = listo;
         this.altavoz.onended = this.altavoz.onerror = () => listo();
@@ -150,6 +153,34 @@
 
     _callar() { if (this.altavoz) { this.altavoz.pause(); if (this.alTerminar) this.alTerminar(); } }
 
+    /* Qué tan fuerte suena el orbe en cada momento (cada 50 ms) de lo que va a decir. Sirve para distinguir
+       el eco de su propia voz en el micrófono de la voz del cliente que le habla encima. */
+    async _envolvente(url) {
+      if (!this.mic || !this.ctx) return;
+      try {
+        const datos = await (await fetch(url)).arrayBuffer();
+        const audio = await new Promise((ok, mal) => this.ctx.decodeAudioData(datos, ok, mal));
+        const canal = audio.getChannelData(0), paso = Math.floor(audio.sampleRate * 0.05), env = new Float32Array(Math.ceil(canal.length / paso));
+        for (let i = 0; i < env.length; i++) {
+          let s = 0; const a = i * paso, b = Math.min(canal.length, a + paso);
+          for (let j = a; j < b; j++) s += canal[j] * canal[j];
+          env[i] = Math.sqrt(s / Math.max(1, b - a));
+        }
+        if (this.altavoz && this.altavoz.src === url) this.envolvente = env;
+      } catch { /* sin envolvente: se usa un umbral más alto */ }
+    }
+
+    /* El cliente le habló encima: el orbe se calla y empieza a grabar de una vez (con lo último que se oyó,
+       para no perder el comienzo de la frase). */
+    _interrumpir() {
+      this.corte = 0; this.interrumpio = true; this.esperaRespuesta = false; this.quiereHablar = false;
+      const previo = this.previo.slice(-Math.max(1, Math.ceil(this.ctx.sampleRate * 0.35 / 4096)));
+      this._callar();
+      this.pcm = previo; this.previo = [];
+      this.inicioGrab = this.ultimaVoz = Date.now(); this.pico = 0; this.despedida = false;
+      this._estado("oyendo");
+    }
+
     _escuchar(ventana = ESPERA_TOQUE) {
       if (!this.mic) { this._estado("listo"); return; }
       this.ventana = ventana;
@@ -158,6 +189,7 @@
 
     /* Después de hablar: en modo "tocar" queda listo (no escucha) hasta que lo vuelvan a tocar. */
     _despues() {
+      if (this.estado === "oyendo") return;                 // le hablaron encima: ya está grabando
       if (this.quiereHablar) { this.quiereHablar = false; this.silencioHasta = 0; return this._escuchar(); }   // lo tocaron mientras hablaba
       if (this.modo === "continuo") return this._escuchar();
       if (this.esperaRespuesta) { this.esperaRespuesta = false; return this._escuchar(ESPERA_RESPUESTA); }  // hizo una pregunta
@@ -200,6 +232,26 @@
       const umbral = Math.max(0.02, this.base * 3.5);          // voz cercana al teléfono, no la de la mesa de al lado
       this.onnivel(this.estado === "hablando" ? habla() : Math.min(1, rms * 8));
 
+      if (this.estado === "hablando" && this.proc && !this.silencio) {
+        // ¿El cliente le habla encima? Se compara lo que entra al micrófono con lo fuerte que suena el orbe en ese
+        // momento: el eco de su propia voz sube y baja con ella; la voz del cliente se sale de ese patrón.
+        let sale = 0.12;                                                             // sin envolvente: se supone que suena
+        const env = this.envolvente;
+        if (env) { const i = Math.floor((this.altavoz.currentTime || 0) / 0.05); sale = 0;
+          for (let k = Math.max(0, i - 5); k <= Math.min(env.length - 1, i + 1); k++) sale = Math.max(sale, env[k]); }   // el eco llega con retraso
+        if (this.eco === undefined) this.eco = 0.15;
+        const eco = this.eco * Math.max(sale, 0.02);
+        const encima = rms > Math.max(umbral * 1.5, eco * 3 + umbral * 0.5);
+        if (ahora - this.inicioHabla < 500) {                                        // primer medio segundo: aprende el eco
+          if (sale > 0.03) this.eco = Math.min(2, Math.max(this.eco * 0.9, rms / sale));
+          return;
+        }
+        // Sigue el eco despacio y solo con lo que parece eco (no con el comienzo de la voz del cliente, que lo subiría)
+        if (!encima && sale > 0.03 && rms / sale < this.eco * 1.5) this.eco = Math.min(2, this.eco * 0.98 + (rms / sale) * 0.02);
+        this.corte = encima ? (this.corte || 0) + 60 : Math.max(0, (this.corte || 0) - 30);
+        if (this.corte >= 300) return this._interrumpir();                          // ~0,3 s de voz encima: se calla
+        return;
+      }
       if (this.estado === "escuchando") {
         if (ahora < (this.silencioHasta || 0)) { this.voz = 0; return; }             // eco de lo que el orbe acaba de decir
         this.voz = rms > umbral ? this.voz + 60 : 0;
@@ -236,9 +288,12 @@
       }
       this._estado("pensando");
       const audio = wav(trozos, this.ctx.sampleRate);
+      const interrumpio = this.interrumpio; this.interrumpio = false;
       if (audio.size < 44 + HZ * 2 * 0.4) return this._escuchar();       // menos de 0,4 s: fue un ruido corto
+      for (let i = 0; this.ocupado && i < 60; i++) await espera(50);       // le habló encima: termina de cerrar la vuelta anterior
       await this._turno(() => fetch(this.api + "/v1/turno", { method: "POST", body: audio,
-        headers: { "Content-Type": audio.type || "application/octet-stream", "X-Apex-Sesion": this.s.sesion, "X-Apex-Secreto": this.s.secreto } })
+        headers: { "Content-Type": audio.type || "application/octet-stream", "X-Apex-Sesion": this.s.sesion, "X-Apex-Secreto": this.s.secreto,
+                   ...(interrumpio ? { "X-Apex-Interrumpio": "1" } : {}) } })
         .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || r.status), { status: r.status }); return d; }));
     }
 
