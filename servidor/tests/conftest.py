@@ -12,4 +12,5 @@ os.environ["AXTRA_CORREO"] = "felipe@ejemplo.com"
 os.environ["APEX_DATOS"] = tempfile.mkdtemp(prefix="apex_pruebas_")
 os.environ["APEX_PIN_DEMO"] = "4321"
 os.environ["APEX_MODO"] = ""
+os.environ["APEX_PRECALENTAR"] = "0"            # sin voces grabadas de antemano en segundo plano
 os.environ["GOOGLE_TTS_API_KEY"] = ""

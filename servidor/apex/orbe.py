@@ -4,6 +4,7 @@ y la cuenta en pesos de cada cosa."""
 import hashlib
 import json
 import re
+import threading
 import time
 import unicodedata
 
@@ -80,7 +81,8 @@ def voz(r: dict, texto: str, sid: str = "") -> bytes:
               "tono": v.get("tono", "+0Hz"),
               **({"axtra": True, "idioma": r.get("idioma", "es")} if v.get("axtra") else {})}
     clave = hashlib.sha256(json.dumps(pedido, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
-    for prov, vida in (("google", None), ("edge", 3600)):     # la voz gratis de respaldo solo se guarda 1 hora
+    # La voz gratis de respaldo solo se guarda 1 hora; si es la voz elegida (la de Axtra), se guarda siempre: lo repetido suena al instante.
+    for prov, vida in (("google", None), ("edge", None if v.get("axtra") else 3600)):
         f = config.AUDIO_DIR / f"{clave}.{prov}.mp3"
         if f.exists() and (vida is None or time.time() - f.stat().st_mtime < vida):
             return f.read_bytes()
@@ -522,18 +524,80 @@ def _args(texto) -> dict:
         return {}
 
 
+def _toca_sugerir(r: dict, s, cambios: list, historial: list) -> str:
+    """Si agregó un plato fuerte sin bebida y el orbe aún no la ha ofrecido, devuelve «sugerir» (la frase grabada de venta)."""
+    sug = (r.get("ventas") or {}).get("sugerir") or {}
+    if "sugerir" not in r["frases"] or not sug.get("ofrecer"):
+        return ""
+    if not any(c["accion"] == "agregar" and c.get("id") in sug.get("si_pide", []) for c in cambios):
+        return ""
+    if any(i["id"] == sug["ofrecer"] for i in db.carrito(s["id"])):
+        return ""
+    if not any(p["id"] == sug["ofrecer"] and p.get("disponible") is not False for p in r["menu"]):
+        return ""
+    if any(m.get("role") == "assistant" and m.get("content") == r["frases"]["sugerir"] for m in historial):
+        return ""
+    return "sugerir"
+
+
+# ---------------- Respuestas grabadas de antemano ----------------
+_PRECALENTADOS: set = set()
+
+
+def precalentar(r: dict):
+    """Con el experimento «rapido», al pedir un plato por voz el orbe responde «Anotado: …». Esas respuestas (un plato, cada
+    forma de decirlo) se graban una vez en segundo plano: después suenan al instante en vez de esperar 2 o 3 s a la voz."""
+    idioma = r.get("idioma", "es")
+    clave = (r["id"], idioma, json.dumps(r.get("voz"), sort_keys=True))
+    if not config.PRECALENTAR or not (r.get("experimentos") or {}).get("rapido") or idioma not in ANOTADO or clave in _PRECALENTADOS:
+        return
+    _PRECALENTADOS.add(clave)
+    textos = [anotado(r, [{"accion": "agregar", "plato": p["nombre"], "cantidad": 1}], vez)
+              for vez in range(len(ANOTADO[idioma][0])) for p in r["menu"]]
+
+    def trabajo():
+        for t in textos:
+            try:
+                voz(r, t)
+            except Exception:              # sin voz ahora: se graba cuando alguien lo pida
+                _PRECALENTADOS.discard(clave)
+                return
+            time.sleep(0.2)
+    threading.Thread(target=trabajo, daemon=True).start()
+
+
 # ---------------- Una vuelta de conversación ----------------
 # Lo que el orbe dice cuando ya agregó o quitó platos pero no alcanza (o no necesita) volver a pensar: nombra exactamente
 # lo que quedó en el pedido. Antes decía «¡Excelente elección!» aunque solo hubiera agregado uno de los dos platos pedidos.
-ANOTADO = {  # idioma: (agregó, quitó, «y», «con su cambio»)
-    "es": ("Anotado: {}. ¿Desea algo más?", "Listo, quité {} de su pedido. ¿Algo más?", " y ", " con su cambio para la cocina"),
-    "en": ("Got it: {}. Anything else?", "Done, I removed {} from your order. Anything else?", " and ", " with your change for the kitchen"),
-    "pt": ("Anotado: {}. Deseja mais alguma coisa?", "Pronto, tirei {} do seu pedido. Mais alguma coisa?", " e ", " com a sua alteração para a cozinha"),
-    "fr": ("C'est noté : {}. Autre chose ?", "C'est fait, j'ai retiré {} de votre commande. Autre chose ?", " et ", " avec votre modification pour la cuisine"),
-    "de": ("Notiert: {}. Darf es noch etwas sein?", "Erledigt, ich habe {} aus Ihrer Bestellung entfernt. Noch etwas?", " und ", " mit Ihrer Änderung für die Küche"),
-    "it": ("Segnato: {}. Desidera altro?", "Fatto, ho tolto {} dal suo ordine. Altro?", " e ", " con la sua modifica per la cucina"),
-    "ru": ("Записал: {}. Что-нибудь ещё?", "Готово, убрал {} из заказа. Что-нибудь ещё?", " и ", " с вашим изменением для кухни"),
-    "ja": ("{}を承りました。ほかにご注文はございますか？", "{}をご注文から外しました。ほかにございますか？", "と", "（ご要望付き）"),
+ANOTADO = {  # idioma: ([formas de decir que agregó], [formas de decir que quitó], «y», «con su cambio»). Se alternan.
+    "es": (["Anotado: {}. ¿Desea algo más?", "Listo, {} en su pedido. ¿Algo más?", "{}, anotado. ¿Qué más le traigo?",
+            "Agregué {} a su pedido. ¿Le provoca algo más?"],
+           ["Listo, quité {} de su pedido. ¿Algo más?", "Quité {} de su pedido. ¿Le traigo otra cosa?"], " y ", " con su cambio para la cocina"),
+    "en": (["Got it: {}. Anything else?", "Done, {} is on your order. Anything else?", "{}, noted. What else can I get you?",
+            "I added {} to your order. Would you like anything else?"],
+           ["Done, I removed {} from your order. Anything else?", "I took {} off your order. Anything else I can get you?"],
+           " and ", " with your change for the kitchen"),
+    "pt": (["Anotado: {}. Deseja mais alguma coisa?", "Pronto, {} no seu pedido. Mais alguma coisa?", "{}, anotado. O que mais vai querer?",
+            "Coloquei {} no seu pedido. Quer mais alguma coisa?"],
+           ["Pronto, tirei {} do seu pedido. Mais alguma coisa?", "Tirei {} do seu pedido. Quer outra coisa?"],
+           " e ", " com a sua alteração para a cozinha"),
+    "fr": (["C'est noté : {}. Autre chose ?", "Voilà, {} dans votre commande. Autre chose ?", "{}, c'est noté. Et avec ceci ?",
+            "J'ai ajouté {} à votre commande. Vous désirez autre chose ?"],
+           ["C'est fait, j'ai retiré {} de votre commande. Autre chose ?", "J'ai retiré {} de votre commande. Autre chose ?"],
+           " et ", " avec votre modification pour la cuisine"),
+    "de": (["Notiert: {}. Darf es noch etwas sein?", "Erledigt, {} ist in Ihrer Bestellung. Noch etwas?", "{}, notiert. Was darf ich Ihnen noch bringen?",
+            "Ich habe {} zu Ihrer Bestellung hinzugefügt. Möchten Sie noch etwas?"],
+           ["Erledigt, ich habe {} aus Ihrer Bestellung entfernt. Noch etwas?", "{} ist aus Ihrer Bestellung raus. Sonst noch etwas?"],
+           " und ", " mit Ihrer Änderung für die Küche"),
+    "it": (["Segnato: {}. Desidera altro?", "Fatto, {} nel suo ordine. Altro?", "{}, segnato. Cos'altro le porto?",
+            "Ho aggiunto {} al suo ordine. Desidera altro?"],
+           ["Fatto, ho tolto {} dal suo ordine. Altro?", "Ho tolto {} dal suo ordine. Le porto altro?"], " e ", " con la sua modifica per la cucina"),
+    "ru": (["Записал: {}. Что-нибудь ещё?", "Готово, {} в вашем заказе. Что-нибудь ещё?", "{}, записал. Что ещё принести?",
+            "Добавил {} в заказ. Хотите что-нибудь ещё?"],
+           ["Готово, убрал {} из заказа. Что-нибудь ещё?", "Убрал {} из заказа. Принести что-то другое?"], " и ", " с вашим изменением для кухни"),
+    "ja": (["{}を承りました。ほかにご注文はございますか？", "{}をご注文に入れました。ほかにいかがですか？", "{}ですね、承知しました。ほかに何かお持ちしましょうか？",
+            "{}を追加しました。ほかにご注文はございますか？"],
+           ["{}をご注文から外しました。ほかにございますか？", "{}を取り消しました。ほかに何かございますか？"], "と", "（ご要望付き）"),
 }
 
 
@@ -565,8 +629,9 @@ def _plural(nombre: str, idioma: str) -> str:
     return nombre
 
 
-def anotado(r: dict, cambios: list) -> str:
-    """cambios: [{"accion": "agregar"|"quitar", "plato": nombre, "cantidad": n, "nota": ...}] de este turno."""
+def anotado(r: dict, cambios: list, vez: int = 0) -> str:
+    """cambios: [{"accion": "agregar"|"quitar"|"cambiar", "plato": nombre, "cantidad": n, "nota": ...}] de este turno.
+    vez: cuántas veces ha hablado el orbe en la conversación; con eso alterna la forma de decirlo."""
     idioma = r.get("idioma", "es")
     if idioma not in ANOTADO or not cambios:
         return ""
@@ -588,8 +653,8 @@ def anotado(r: dict, cambios: list) -> str:
     mas = [c for c in cambios if c["accion"] in ("agregar", "cambiar")]
     menos = [c for c in cambios if c["accion"] == "quitar"]
     if mas:
-        return agrego.format(lista(mas))
-    return quito.format(lista(menos))
+        return agrego[vez % len(agrego)].format(lista(mas))
+    return quito[vez % len(quito)].format(lista(menos))
 
 
 def _compacto(m: dict) -> dict:
@@ -615,6 +680,7 @@ def conversar(r: dict, s, entrada: dict, interrumpio: bool = False) -> dict:
     """entrada: {"role": "user", "content": ...} (lo que dijo el cliente o una acción en la pantalla). Devuelve el texto que dirá el orbe y qué pasó.
     interrumpio: el cliente le habló encima al orbe y este se calló; no oyó el final de la respuesta anterior."""
     historial = db.historial(s["id"])
+    vez = sum(1 for m in historial if m.get("role") == "assistant" and not m.get("tool_calls"))
     anterior = next((m.get("content") or "" for m in reversed(historial) if m.get("role") == "assistant"), "")
     extra = datos_alergia(r, str(entrada.get("content") or "")) if not str(entrada.get("content") or "").startswith("[Acción") else ""
     if interrumpio and historial:
@@ -634,7 +700,7 @@ def conversar(r: dict, s, entrada: dict, interrumpio: bool = False) -> dict:
                 raise                         # no alcanzó a cambiar nada: falla de verdad (no se dice «buena elección»)
             # Ya agregó, quitó o confirmó: lo hecho vale. Dice exactamente lo que quedó anotado (o, si no se puede, la frase grabada)
             grabada = {"confirmar": "despedida", "quitar": "quitado" if "quitado" in r["frases"] else "eleccion"}.get(hizo, "eleccion")
-            texto = "" if hizo == "confirmar" else anotado(r, cambios)
+            texto = "" if hizo == "confirmar" else anotado(r, cambios, vez)
             if texto:
                 hechos["respaldo"] = grabada
             else:
@@ -662,7 +728,8 @@ def conversar(r: dict, s, entrada: dict, interrumpio: bool = False) -> dict:
                     if salida.get("ok"):
                         p = _plato(r, args.get("plato_id", ""))
                         agregados.add(p["id"])
-                        cambios.append({"accion": "agregar", "plato": p["nombre"], "cantidad": args["cantidad"], "nota": args.get("nota")})
+                        cambios.append({"accion": "agregar", "id": p["id"], "plato": p["nombre"], "cantidad": args["cantidad"],
+                                        "nota": args.get("nota")})
                 else:
                     salida = {**permiso, **resumen(r, db.carrito(s["id"]))}     # el pedido sigue igual
             else:
@@ -688,8 +755,10 @@ def conversar(r: dict, s, entrada: dict, interrumpio: bool = False) -> dict:
         if (r.get("experimentos") or {}).get("rapido") and set(nombres) <= {"agregar_plato", "quitar_plato"} \
                 and all(x.get("ok") for x in salidas) and not delicado:
             grabada = "eleccion" if "agregar_plato" in nombres or "quitado" not in r["frases"] else "quitado"
-            texto = anotado(r, cambios)
-            if texto:
+            texto = anotado(r, cambios, vez)
+            if (sug := _toca_sugerir(r, s, cambios, historial)):
+                hechos["frase"], texto = sug, r["frases"][sug]        # vender: ofrece la bebida (frase grabada, instantánea)
+            elif texto:
                 hechos["respaldo"] = grabada
             else:
                 hechos["frase"], texto = grabada, r["frases"][grabada]
